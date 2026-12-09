@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { selectDailyTotals } from "../../_features/transactions/selectors";
 import { useMonthTransactions } from "../../_features/transactions/queries";
 import { useCalendarView } from "../../_stores";
+import TransactionDrawer from "../transactions/TransactionDrawer";
 import CategoryBreakdown from "./CategoryBreakdown";
 import DayInspector from "./DayInspector";
 import MonthCalendar from "./MonthCalendar";
@@ -35,6 +36,7 @@ export default function HomeWorkspace() {
         <DayInspector date={selectedDate} transactions={transactions} />
         <CategoryBreakdown month={viewMonth} transactions={transactions} />
       </aside>
+      <TransactionDrawer />
     </div>
   );
 }

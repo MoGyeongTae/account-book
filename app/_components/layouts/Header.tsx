@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { formatMonthLabel } from "../../_lib/date";
-import { useAppStore, useCalendarView } from "../../_stores";
+import {
+  useAppStore,
+  useCalendarView,
+  useTransactionDrawer,
+} from "../../_stores";
 import ThemeToggle from "../theme/ThemeToggle";
 
 const iconButtonClassName =
@@ -66,21 +70,25 @@ function MonthNavigation() {
   );
 }
 
-function AddTransactionLink() {
+function AddTransactionButton() {
   const { selectedDate } = useCalendarView();
+  const openCreate = useTransactionDrawer((state) => state.openCreate);
 
   return (
-    <Link
-      href={`/${selectedDate}/add`}
+    <button
+      type="button"
+      onClick={() => openCreate(selectedDate)}
       className="inline-flex h-8 items-center gap-1 rounded-md bg-cta px-3.5 text-[13px] font-semibold text-cta-fg transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
     >
       <span aria-hidden="true">+</span> 내역 추가
-    </Link>
+    </button>
   );
 }
 
 export default function Header() {
-  const isHome = usePathname() === "/";
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+  const isLogin = pathname === "/login";
 
   return (
     <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-canvas px-5">
@@ -91,8 +99,16 @@ export default function Header() {
         {isHome && <MonthNavigation />}
       </div>
       <div className="flex items-center gap-2">
+        {!isLogin && (
+          <Link
+            href="/login"
+            className="inline-flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+          >
+            로그인
+          </Link>
+        )}
         <ThemeToggle />
-        {isHome && <AddTransactionLink />}
+        {isHome && <AddTransactionButton />}
       </div>
     </header>
   );
