@@ -1,26 +1,93 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --surface: #f7f8fa;
+  --surface-hover: #f2f4f7;
+  --line: #e6e8ec;
+  --line-subtle: #eef0f3;
+  --fg: #14171f;
+  --fg-secondary: #4b5262;
+  --fg-muted: #8a92a3;
+  --cta: #14171f;
+  --cta-fg: #ffffff;
+  --income: #16794c;
+  --danger: #c93b42;
+  --stack-1: #3b4659;
+  --stack-2: #64748b;
+  --stack-3: #94a3b8;
+  --stack-4: #cbd5e1;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #111214;
+  --surface: #17191d;
+  --surface-hover: #1d2026;
+  --line: #252830;
+  --line-subtle: #1d2027;
+  --fg: #f1f2f5;
+  --fg-secondary: #9ca3b2;
+  --fg-muted: #656c7a;
+  --cta: #f1f2f5;
+  --cta-fg: #111214;
+  --income: #4ade9a;
+  --danger: #f0757c;
+  --stack-1: #94a3b8;
+  --stack-2: #64748b;
+  --stack-3: #475569;
+  --stack-4: #334155;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-line: var(--line);
+  --color-line-subtle: var(--line-subtle);
+  --color-fg: var(--fg);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-fg-muted: var(--fg-muted);
+  --color-cta: var(--cta);
+  --color-cta-fg: var(--cta-fg);
+  --color-income: var(--income);
+  --color-danger: var(--danger);
+  --color-stack-1: var(--stack-1);
+  --color-stack-2: var(--stack-2);
+  --color-stack-3: var(--stack-3);
+  --color-stack-4: var(--stack-4);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* 기존 페이지 호환용 별칭 */
+  --color-background: var(--canvas);
+  --color-foreground: var(--fg);
+
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
+    sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+/* 테마 전환: View Transition 크로스페이드 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
