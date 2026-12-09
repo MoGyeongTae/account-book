@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 type DateInfoHeaderProps = {
   date: string;
   totalIncome: number;
@@ -19,11 +17,7 @@ export default function DateInfoHeader({
   totalExpense,
   onAdd,
 }: DateInfoHeaderProps) {
-  const [balance, setBalance] = useState(totalIncome - totalExpense);
-
-  useEffect(() => {
-    setBalance(totalIncome - totalExpense);
-  }, [totalIncome, totalExpense]);
+  const balance = totalIncome - totalExpense;
 
   const badgeStyle =
     balance === 0

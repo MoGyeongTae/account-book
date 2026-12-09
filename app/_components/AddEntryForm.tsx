@@ -62,7 +62,7 @@ export default function AddEntryForm({ date }: AddEntryFormProps) {
   };
 
   return (
-    <div className="flex flex-1 bg-zinc-50 font-sans dark:bg-black">
+    <div className="flex flex-1 bg-surface font-sans">
       <main className="mx-auto w-full max-w-lg px-4 py-8">
         <div className="mb-6">
           <Link
