@@ -25,3 +25,7 @@ export type ExpenseTransaction = TransactionBase & {
 };
 
 export type Transaction = IncomeTransaction | ExpenseTransaction;
+
+/** 생성/수정 요청 본문. id는 저장소(서버)가 정한다. */
+export type TransactionInput =
+  Omit<IncomeTransaction, "id"> | Omit<ExpenseTransaction, "id">;

@@ -35,7 +35,7 @@ export default function MonthSummary({
       <Stat label="지출" value={formatWon(expense)} />
       <Stat
         label="수입"
-        value={formatWon(income)}
+        value={formatSignedWon(income)}
         valueClassName="text-income"
       />
       <Stat
