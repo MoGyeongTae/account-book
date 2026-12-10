@@ -10,9 +10,9 @@ import {
 } from "../../_stores";
 import ThemeToggle from "../theme/ThemeToggle";
 
-// 모바일은 터치 영역 40px, 데스크톱(md 이상)은 기존 32px.
+// 모바일·태블릿은 터치 영역 40px, 데스크톱(lg 이상)은 32px.
 const iconButtonClassName =
-  "inline-flex size-10 items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg md:size-8";
+  "inline-flex size-10 items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg lg:size-8";
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
   return (
@@ -63,7 +63,7 @@ function MonthNavigation() {
       <button
         type="button"
         onClick={goToday}
-        className="ml-1.5 inline-flex h-10 items-center rounded-md border border-line px-3 text-[13px] whitespace-nowrap md:ml-2 md:h-8 font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+        className="ml-1.5 inline-flex h-10 items-center rounded-md border border-line px-3 text-[13px] whitespace-nowrap md:ml-2 lg:h-8 font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
       >
         오늘
       </button>
@@ -79,7 +79,7 @@ function AddTransactionButton() {
     <button
       type="button"
       onClick={() => openCreate(selectedDate)}
-      className="inline-flex h-10 items-center gap-1 rounded-md bg-cta px-3.5 text-[13px] whitespace-nowrap md:h-8 font-semibold text-cta-fg transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+      className="inline-flex h-10 items-center gap-1 rounded-md bg-cta px-3.5 text-[13px] whitespace-nowrap lg:h-8 font-semibold text-cta-fg transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
     >
       <span aria-hidden="true">+</span>
       {/* 아주 좁은 화면(360px 미만)에서는 '추가'만 남긴다. */}
@@ -114,7 +114,7 @@ export default function Header() {
           {!isLogin && (
             <Link
               href="/login"
-              className="inline-flex h-10 items-center rounded-md px-2.5 text-[13px] font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg md:h-8"
+              className="inline-flex h-10 items-center rounded-md px-2.5 text-[13px] font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg lg:h-8"
             >
               로그인
             </Link>

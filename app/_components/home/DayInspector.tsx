@@ -26,7 +26,7 @@ export default function DayInspector({
   return (
     <section
       aria-labelledby="day-inspector-title"
-      className="flex min-h-0 flex-col md:flex-1"
+      className="flex min-h-0 flex-col lg:flex-1"
     >
       <div className="shrink-0 px-4 pt-4 pb-3 md:px-5 md:pt-5">
         <div className="flex items-center justify-between">
@@ -39,7 +39,7 @@ export default function DayInspector({
           <button
             type="button"
             onClick={() => openCreate(date)}
-            className="-mr-2 inline-flex h-10 items-center rounded-md px-2.5 text-[13px] md:h-auto md:px-2 md:py-1 font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-fg"
+            className="-mr-2 inline-flex h-10 items-center rounded-md px-2.5 text-[13px] lg:h-auto lg:px-2 lg:py-1 font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-fg"
           >
             + 추가
           </button>
@@ -51,7 +51,7 @@ export default function DayInspector({
         </p>
       </div>
 
-      <div className="px-4 pb-2 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-5 md:pb-0">
+      <div className="px-4 pb-2 md:px-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-0">
         {dayTransactions.length === 0 ? (
           <p className="border-t border-line-subtle py-6 text-[13px] text-fg-muted">
             이 날의 내역이 없습니다.
@@ -100,7 +100,7 @@ export default function DayInspector({
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         aria-hidden="true"
-                        className="size-3.5 text-fg-muted transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100"
+                        className="size-3.5 text-fg-muted transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100"
                       >
                         <path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5Z" />
                       </svg>

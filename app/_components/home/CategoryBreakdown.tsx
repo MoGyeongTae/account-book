@@ -25,7 +25,7 @@ export default function CategoryBreakdown({
   return (
     <section
       aria-labelledby="category-breakdown-title"
-      className="shrink-0 border-t border-line px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-5 md:pb-5"
+      className="shrink-0 border-t border-line px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-5 lg:pb-5"
     >
       <div className="flex items-baseline justify-between">
         <h2 id="category-breakdown-title" className="text-[15px] font-semibold">
