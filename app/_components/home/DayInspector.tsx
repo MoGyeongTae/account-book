@@ -16,9 +16,11 @@ export default function DayInspector({
   transactions,
 }: {
   date: string;
-  transactions: Transaction[];
+  /** undefined면 불러오는 중 */
+  transactions: Transaction[] | undefined;
 }) {
-  const dayTransactions = selectDayTransactions(transactions, date);
+  const isLoading = transactions === undefined;
+  const dayTransactions = selectDayTransactions(transactions ?? [], date);
   const { income, expense } = sumTotals(dayTransactions);
   const openCreate = useTransactionDrawer((state) => state.openCreate);
   const openEdit = useTransactionDrawer((state) => state.openEdit);
@@ -52,7 +54,11 @@ export default function DayInspector({
       </div>
 
       <div className="px-4 pb-2 md:px-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-0">
-        {dayTransactions.length === 0 ? (
+        {isLoading ? (
+          <p className="border-t border-line-subtle py-6 text-[13px] text-fg-muted">
+            불러오는 중…
+          </p>
+        ) : dayTransactions.length === 0 ? (
           <p className="border-t border-line-subtle py-6 text-[13px] text-fg-muted">
             이 날의 내역이 없습니다.
           </p>

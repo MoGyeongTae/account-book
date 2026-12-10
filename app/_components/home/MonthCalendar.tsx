@@ -20,7 +20,8 @@ type MonthCalendarProps = {
   month: string;
   today: string;
   selectedDate: string;
-  dailyTotals: Map<string, Totals>;
+  /** 날짜별 합계. undefined면 아직 불러오는 중 */
+  dailyTotals: Record<string, Totals> | undefined;
 };
 
 function describeDay(date: string, totals: Totals | undefined) {
@@ -72,7 +73,7 @@ export default function MonthCalendar({
         style={{ "--weeks": weeks.length } as React.CSSProperties}
       >
         {weeks.flat().map((cell) => {
-          const totals = cell.inMonth ? dailyTotals.get(cell.date) : undefined;
+          const totals = cell.inMonth ? dailyTotals?.[cell.date] : undefined;
           const isToday = cell.date === today;
           const isSelected = cell.date === selectedDate;
           const isSunday = cell.weekday === 0;

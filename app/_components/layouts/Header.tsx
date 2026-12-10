@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLogout, useMe } from "../../_features/auth/queries";
+import { useAccessToken } from "../../_features/auth/useAccessToken";
+import { isApiEnabled } from "../../_lib/apiClient";
 import { formatMonthLabel } from "../../_lib/date";
 import {
   useAppStore,
@@ -88,6 +91,59 @@ function AddTransactionButton() {
   );
 }
 
+const textButtonClassName =
+  "inline-flex h-10 shrink-0 items-center rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:opacity-50 lg:h-8";
+
+function LoginLink() {
+  return (
+    <Link href="/login" className={textButtonClassName}>
+      로그인
+    </Link>
+  );
+}
+
+/**
+ * 실연동 모드의 계정 영역: 로그인했으면 이메일과 로그아웃, 아니면 로그인 링크.
+ * 이메일은 좁은 화면에서 말줄임으로 줄여 헤더가 넘치지 않게 한다.
+ */
+function AccountArea({ isLogin }: { isLogin: boolean }) {
+  const token = useAccessToken();
+  const me = useMe();
+  const logout = useLogout();
+
+  // 하이드레이션 전에는 아무것도 그리지 않아 로그인 링크가 잠깐 보였다 사라지지 않게 한다.
+  if (token === undefined) return null;
+  if (!token) return isLogin ? null : <LoginLink />;
+
+  const email = me.data?.email;
+  return (
+    <div className="flex min-w-0 items-center gap-0.5 md:gap-1">
+      {email ? (
+        <span
+          title={email}
+          className="max-w-[7.5rem] min-w-0 truncate px-1 text-[13px] text-fg-secondary sm:max-w-[12rem] lg:max-w-[16rem]"
+        >
+          <span className="sr-only">로그인 계정 </span>
+          {email}
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          className="mx-1 h-3.5 w-20 shrink animate-pulse rounded bg-surface-hover motion-reduce:animate-none"
+        />
+      )}
+      <button
+        type="button"
+        onClick={() => logout.mutate()}
+        disabled={logout.isPending}
+        className={textButtonClassName}
+      >
+        {logout.isPending ? "로그아웃 중…" : "로그아웃"}
+      </button>
+    </div>
+  );
+}
+
 export default function Header() {
   const pathname = usePathname();
   const isHome = pathname === "/";
@@ -97,7 +153,7 @@ export default function Header() {
     <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-canvas">
       {/* border-b 포함 3.5rem. 데스크톱 홈 높이 계산(100dvh - 3.5rem)과 맞춘다. */}
       <div className="flex h-[calc(3.5rem-1px)] items-center justify-between gap-4 px-4 md:px-5">
-        <div className="flex items-center gap-8">
+        <div className="flex shrink-0 items-center gap-8">
           <Link
             href="/"
             className="text-[17px] font-bold tracking-tight text-fg"
@@ -110,14 +166,11 @@ export default function Header() {
             </div>
           )}
         </div>
-        <div className="-mr-1.5 flex items-center gap-1 md:mr-0 md:gap-2">
-          {!isLogin && (
-            <Link
-              href="/login"
-              className="inline-flex h-10 items-center rounded-md px-2.5 text-[13px] font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg lg:h-8"
-            >
-              로그인
-            </Link>
+        <div className="-mr-1.5 flex min-w-0 items-center gap-1 md:mr-0 md:gap-2">
+          {isApiEnabled ? (
+            <AccountArea isLogin={isLogin} />
+          ) : (
+            !isLogin && <LoginLink />
           )}
           <ThemeToggle />
           {isHome && (

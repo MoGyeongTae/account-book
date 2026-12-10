@@ -1,0 +1,125 @@
+import {
+  type ExpenseCategory,
+  expenseCategoryLabel,
+} from "../../_constants/categories";
+import {
+  type CategoryShare,
+  selectDailyTotals,
+  selectExpenseByCategory,
+  selectMonthSummary,
+  type Totals,
+} from "./selectors";
+import type { Transaction, TransactionInput, TransactionType } from "./types";
+
+/*
+ * 서버 응답 ↔ 프론트 UI 모델 어댑터. 서버와 화면 사이의 차이는 이 파일에서만 맞춘다.
+ *
+ * 서버(account-book-server)
+ *   - Transaction: { id, type: "income" | "expense", date: "YYYY-MM-DD", category, amount, memo }
+ *     목록은 날짜 내림차순, 같은 날짜는 최근에 만든 것이 먼저다.
+ *   - 월별 요약: { month, incomeTotal, expenseTotal, balance,
+ *                 byCategory: [{ type, category, total }], byDate: [{ date, income, expense }] }
+ * 프론트
+ *   - 목록은 날짜 오름차순, 같은 날짜는 먼저 만든 것이 위(목업과 같은 순서).
+ *   - 요약은 MonthSummaryModel(income/expense/balance, 카테고리 label/amount/ratio, 날짜별 합계).
+ */
+
+export type ServerTransaction = {
+  id: string;
+  type: TransactionType;
+  date: string;
+  category: string;
+  amount: number;
+  memo: string | null;
+};
+
+export type ServerMonthlySummary = {
+  month: string;
+  incomeTotal: number;
+  expenseTotal: number;
+  balance: number;
+  byCategory: { type: TransactionType; category: string; total: number }[];
+  byDate: { date: string; income: number; expense: number }[];
+};
+
+/** 화면이 쓰는 월간 요약 모델. 목업과 실서버가 같은 모양을 낸다. */
+export type MonthSummaryModel = {
+  income: number;
+  expense: number;
+  balance: number;
+  /** 지출 카테고리별 합계, 금액 내림차순 */
+  expenseByCategory: CategoryShare[];
+  /** YYYY-MM-DD → 그날의 수입/지출 합계. 내역이 있는 날만 들어 있다. */
+  dailyTotals: Record<string, Totals>;
+};
+
+export function toTransaction(raw: ServerTransaction): Transaction {
+  return {
+    id: raw.id,
+    type: raw.type,
+    date: raw.date.slice(0, 10),
+    category: raw.category,
+    amount: Number(raw.amount),
+    memo: raw.memo ?? "",
+  } as Transaction;
+}
+
+/** 서버 목록(최신 먼저)을 뒤집어 날짜 오름차순·같은 날은 먼저 만든 순으로 맞춘다. */
+export function toTransactions(rows: ServerTransaction[]): Transaction[] {
+  return rows.map(toTransaction).reverse();
+}
+
+/** POST/PATCH 본문. 서버 DTO가 받는 필드만 보낸다(그 밖의 필드는 400). */
+export function toServerInput(input: TransactionInput) {
+  return {
+    type: input.type,
+    date: input.date,
+    category: input.category,
+    amount: input.amount,
+    memo: input.memo,
+  };
+}
+
+function expenseLabel(category: string) {
+  return expenseCategoryLabel[category as ExpenseCategory] ?? category;
+}
+
+export function toMonthSummary(raw: ServerMonthlySummary): MonthSummaryModel {
+  const expense = Number(raw.expenseTotal);
+  const expenseByCategory = raw.byCategory
+    .filter((row) => row.type === "expense" && row.total > 0)
+    .map((row) => ({
+      category: row.category as ExpenseCategory,
+      label: expenseLabel(row.category),
+      amount: Number(row.total),
+      ratio: expense > 0 ? Number(row.total) / expense : 0,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+
+  const dailyTotals: Record<string, Totals> = {};
+  for (const row of raw.byDate) {
+    dailyTotals[row.date.slice(0, 10)] = {
+      income: Number(row.income),
+      expense: Number(row.expense),
+    };
+  }
+
+  return {
+    income: Number(raw.incomeTotal),
+    expense,
+    balance: Number(raw.balance),
+    expenseByCategory,
+    dailyTotals,
+  };
+}
+
+/** 목업 모드: 거래 목록에서 같은 모델을 계산한다. */
+export function summarizeTransactions(
+  transactions: Transaction[],
+): MonthSummaryModel {
+  return {
+    ...selectMonthSummary(transactions),
+    expenseByCategory: selectExpenseByCategory(transactions),
+    dailyTotals: Object.fromEntries(selectDailyTotals(transactions)),
+  };
+}

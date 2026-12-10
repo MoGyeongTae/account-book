@@ -1,8 +1,4 @@
-import type { Transaction } from "../../_features/transactions/types";
-import {
-  selectExpenseByCategory,
-  sumTotals,
-} from "../../_features/transactions/selectors";
+import type { MonthSummaryModel } from "../../_features/transactions/adapters";
 import { formatPercent, formatWon } from "../../_lib/format";
 
 // 비중 순위별 4단계 톤. 5위 이하는 마지막 톤을 공유한다.
@@ -14,13 +10,12 @@ function toneFor(rank: number) {
 
 export default function CategoryBreakdown({
   month,
-  transactions,
+  summary,
 }: {
   month: string;
-  transactions: Transaction[];
+  summary: MonthSummaryModel | undefined;
 }) {
-  const shares = selectExpenseByCategory(transactions);
-  const { expense } = sumTotals(transactions);
+  const shares = summary?.expenseByCategory ?? [];
 
   return (
     <section
@@ -31,12 +26,16 @@ export default function CategoryBreakdown({
         <h2 id="category-breakdown-title" className="text-[15px] font-semibold">
           카테고리별 지출
         </h2>
-        <span className="text-[13px] text-fg-secondary tabular-nums">
-          {formatWon(expense)}
-        </span>
+        {summary && (
+          <span className="text-[13px] text-fg-secondary tabular-nums">
+            {formatWon(summary.expense)}
+          </span>
+        )}
       </div>
 
-      {shares.length === 0 ? (
+      {!summary ? (
+        <p className="mt-3 text-[13px] text-fg-muted">불러오는 중…</p>
+      ) : shares.length === 0 ? (
         <p className="mt-3 text-[13px] text-fg-muted">
           {Number(month.slice(5))}월 지출 내역이 없습니다.
         </p>

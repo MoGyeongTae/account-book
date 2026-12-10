@@ -51,8 +51,11 @@ const DEFAULT_CATEGORY: Record<TransactionType, string> = {
   income: IncomeCategory.SALARY,
 };
 
-/** 1조 원 미만. 입력 자릿수 상한. */
-const MAX_AMOUNT_DIGITS = 12;
+/** 서버 CHECK 제약(1 ~ 1,000,000,000)과 같은 금액 범위. */
+const MIN_AMOUNT = 1;
+const MAX_AMOUNT = 1_000_000_000;
+/** 입력 자릿수 상한. 10억은 10자리라서 그보다 긴 입력은 받지 않는다. */
+const MAX_AMOUNT_DIGITS = String(MAX_AMOUNT).length;
 const MEMO_MAX_LENGTH = 40;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -122,8 +125,10 @@ export default function TransactionForm(props: TransactionFormProps) {
     const next: FieldErrors = {};
     const amount = Number(amountDigits);
     if (amountDigits === "") next.amount = "금액을 입력해 주세요.";
-    else if (!Number.isFinite(amount) || amount <= 0)
+    else if (!Number.isFinite(amount) || amount < MIN_AMOUNT)
       next.amount = "0원보다 큰 금액을 입력해 주세요.";
+    else if (amount > MAX_AMOUNT)
+      next.amount = `금액은 ${formatNumber(MAX_AMOUNT)}원 이하로 입력해 주세요.`;
     if (!DATE_PATTERN.test(date)) next.date = "날짜를 선택해 주세요.";
     return next;
   };
@@ -171,6 +176,7 @@ export default function TransactionForm(props: TransactionFormProps) {
   };
 
   const amountErrorId = `${formId}-amount-error`;
+  const amountHintId = `${formId}-amount-hint`;
   const dateErrorId = `${formId}-date-error`;
 
   return (
@@ -207,7 +213,7 @@ export default function TransactionForm(props: TransactionFormProps) {
               }
               onChange={(event) => handleAmountChange(event.target.value)}
               aria-invalid={errors.amount ? true : undefined}
-              aria-describedby={errors.amount ? amountErrorId : undefined}
+              aria-describedby={errors.amount ? amountErrorId : amountHintId}
               disabled={isBusy}
               className={`${inputClassName} h-12 pr-10 text-right text-[20px] font-semibold lg:text-[20px] tracking-tight tabular-nums ${
                 type === "income" ? "text-income" : ""
@@ -220,9 +226,13 @@ export default function TransactionForm(props: TransactionFormProps) {
               원
             </span>
           </div>
-          {errors.amount && (
+          {errors.amount ? (
             <p id={amountErrorId} className={fieldErrorClassName}>
               {errors.amount}
+            </p>
+          ) : (
+            <p id={amountHintId} className="text-[12px] text-fg-muted">
+              1원부터 10억 원까지 입력할 수 있어요.
             </p>
           )}
         </div>
@@ -297,7 +307,10 @@ export default function TransactionForm(props: TransactionFormProps) {
 
       {/* 하단 버튼은 시트 안에서 고정. 모바일은 홈 인디케이터 영역만큼 띄운다. */}
       <div className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4">
-        <p role="alert" className={`${fieldErrorClassName} empty:hidden mb-3`}>
+        <p
+          role="alert"
+          className={`${fieldErrorClassName} mb-3 whitespace-pre-line empty:hidden`}
+        >
           {submitError ? submitError.message : ""}
         </p>
 
