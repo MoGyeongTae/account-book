@@ -8,7 +8,10 @@ import TransactionForm from "./TransactionForm";
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** 내역 추가/수정/삭제 우측 드로어. 홈에서 한 번만 마운트한다. */
+/**
+ * 내역 추가/수정/삭제 시트. 홈에서 한 번만 마운트한다.
+ * 모바일(md 미만)은 하단 바텀 시트, 데스크톱은 우측 드로어.
+ */
 export default function TransactionDrawer() {
   const isOpen = useTransactionDrawer((state) => state.isOpen);
   const session = useTransactionDrawer((state) => state.session);
@@ -65,9 +68,15 @@ export default function TransactionDrawer() {
       }
     };
 
+    // 모바일은 페이지가 스크롤되므로 열린 동안 배경 스크롤을 막는다.
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      root.style.overflow = previousOverflow;
       // 삭제로 원래 행이 사라졌다면 복귀하지 않는다.
       if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
     };
@@ -83,7 +92,13 @@ export default function TransactionDrawer() {
 
   return (
     <div
-      className={`fixed inset-0 z-[60] ${isOpen ? "" : "pointer-events-none"}`}
+      // 닫힌 뒤에는 visibility까지 숨겨, 화면 밖으로 내려간 시트가 뷰포트 변화로 드러나지 않게 한다.
+      // 열 때는 즉시 보이게(포커스 이동이 가능하도록), 닫을 때만 슬라이드 아웃 뒤에 숨긴다.
+      className={`fixed inset-0 z-[60] ${
+        isOpen
+          ? "visible"
+          : "pointer-events-none invisible transition-[visibility] duration-200 motion-reduce:transition-none"
+      }`}
       inert={!isOpen}
       aria-hidden={!isOpen}
     >
@@ -100,11 +115,13 @@ export default function TransactionDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="transaction-drawer-title"
-        className={`absolute inset-y-0 right-0 flex w-[420px] max-w-full flex-col border-l border-line bg-canvas shadow-[-8px_0_24px_rgb(0_0_0/0.06)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none dark:shadow-none ${
-          isOpen ? "translate-x-0" : "translate-x-full"
+        className={`absolute inset-x-0 bottom-0 flex max-h-[calc(100dvh-2.5rem)] flex-col rounded-t-2xl border-t border-line bg-canvas shadow-[0_-8px_24px_rgb(0_0_0/0.08)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-[420px] md:max-w-full md:rounded-none md:border-t-0 md:border-l md:shadow-[-8px_0_24px_rgb(0_0_0/0.06)] dark:shadow-none ${
+          isOpen
+            ? "translate-y-0 md:translate-x-0"
+            : "translate-y-full md:translate-x-full md:translate-y-0"
         }`}
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-6">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4 md:px-6">
           <h2
             id="transaction-drawer-title"
             className="text-[16px] font-semibold tracking-tight"
@@ -115,7 +132,7 @@ export default function TransactionDrawer() {
             type="button"
             onClick={close}
             aria-label="닫기"
-            className="-mr-2 inline-flex size-8 items-center justify-center rounded-md text-fg-secondary transition-colors duration-[180ms] hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg motion-reduce:transition-none"
+            className="-mr-2 inline-flex size-10 items-center md:size-8 justify-center rounded-md text-fg-secondary transition-colors duration-[180ms] hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg motion-reduce:transition-none"
           >
             <svg
               viewBox="0 0 20 20"

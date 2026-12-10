@@ -91,3 +91,15 @@ body {
     animation: none;
   }
 }
+
+/* 동작 줄이기: 개별 motion-reduce 처리에서 빠진 전환도 모두 끈다. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

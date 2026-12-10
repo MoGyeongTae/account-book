@@ -180,7 +180,7 @@ export default function TransactionForm(props: TransactionFormProps) {
       className="flex min-h-0 flex-1 flex-col"
       aria-busy={isBusy}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-5 md:px-6">
         <SegmentedControl
           name={`${formId}-type`}
           legend="유형"
@@ -209,7 +209,7 @@ export default function TransactionForm(props: TransactionFormProps) {
               aria-invalid={errors.amount ? true : undefined}
               aria-describedby={errors.amount ? amountErrorId : undefined}
               disabled={isBusy}
-              className={`${inputClassName} h-12 pr-10 text-right text-[20px] font-semibold tracking-tight tabular-nums ${
+              className={`${inputClassName} h-12 pr-10 text-right text-[20px] font-semibold md:text-[20px] tracking-tight tabular-nums ${
                 type === "income" ? "text-income" : ""
               }`}
             />
@@ -259,7 +259,7 @@ export default function TransactionForm(props: TransactionFormProps) {
             {CATEGORY_OPTIONS[type].map((option) => (
               <label
                 key={option.value}
-                className="inline-flex h-8 cursor-pointer items-center rounded-full border border-line px-3.5 text-[13px] font-medium text-fg-secondary transition-[background-color,border-color,color] duration-[180ms] select-none hover:bg-surface-hover hover:text-fg has-checked:border-cta has-checked:bg-cta has-checked:text-cta-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg motion-reduce:transition-none"
+                className="inline-flex h-9 cursor-pointer items-center rounded-full md:h-8 border border-line px-3.5 text-[13px] font-medium text-fg-secondary transition-[background-color,border-color,color] duration-[180ms] select-none hover:bg-surface-hover hover:text-fg has-checked:border-cta has-checked:bg-cta has-checked:text-cta-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg motion-reduce:transition-none"
               >
                 <input
                   type="radio"
@@ -295,7 +295,8 @@ export default function TransactionForm(props: TransactionFormProps) {
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-line px-6 py-4">
+      {/* 하단 버튼은 시트 안에서 고정. 모바일은 홈 인디케이터 영역만큼 띄운다. */}
+      <div className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 md:py-4">
         <p role="alert" className={`${fieldErrorClassName} empty:hidden mb-3`}>
           {submitError ? submitError.message : ""}
         </p>
@@ -309,7 +310,7 @@ export default function TransactionForm(props: TransactionFormProps) {
               type="button"
               onClick={() => setConfirmingDelete(false)}
               disabled={isBusy}
-              className={secondaryButtonClassName}
+              className={`${secondaryButtonClassName} h-11 md:h-10`}
             >
               취소
             </button>
@@ -317,7 +318,7 @@ export default function TransactionForm(props: TransactionFormProps) {
               type="button"
               onClick={handleRemove}
               disabled={isBusy}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-danger px-4 text-[14px] font-semibold text-canvas transition-opacity duration-[180ms] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50 motion-reduce:transition-none"
+              className="inline-flex h-11 items-center justify-center rounded-lg bg-danger md:h-10 px-4 text-[14px] font-semibold text-canvas transition-opacity duration-[180ms] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50 motion-reduce:transition-none"
             >
               {removeMutation.isPending ? "삭제 중…" : "삭제"}
             </button>
@@ -329,7 +330,7 @@ export default function TransactionForm(props: TransactionFormProps) {
                 type="button"
                 onClick={() => setConfirmingDelete(true)}
                 disabled={isBusy}
-                className="-ml-2 inline-flex h-10 items-center rounded-lg px-2 text-[14px] font-medium text-danger transition-colors duration-[180ms] hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-danger disabled:opacity-50 motion-reduce:transition-none"
+                className="-ml-2 inline-flex h-11 items-center rounded-lg px-2 text-[14px] md:h-10 font-medium text-danger transition-colors duration-[180ms] hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-danger disabled:opacity-50 motion-reduce:transition-none"
               >
                 삭제
               </button>
@@ -338,14 +339,14 @@ export default function TransactionForm(props: TransactionFormProps) {
               type="button"
               onClick={() => props.onDone()}
               disabled={isBusy}
-              className={`${secondaryButtonClassName} ml-auto`}
+              className={`${secondaryButtonClassName} ml-auto h-11 flex-1 md:h-10 md:flex-none`}
             >
               취소
             </button>
             <button
               type="submit"
               disabled={isBusy}
-              className={`${primaryButtonClassName} min-w-[5.5rem]`}
+              className={`${primaryButtonClassName} h-11 min-w-[5.5rem] flex-1 md:h-10 md:flex-none`}
             >
               {activeMutation.isPending
                 ? "저장 중…"
