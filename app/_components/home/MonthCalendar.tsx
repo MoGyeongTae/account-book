@@ -9,7 +9,11 @@ import {
   formatMonthLabel,
   WEEKDAY_LABELS,
 } from "../../_lib/date";
-import { formatNumber, formatWon } from "../../_lib/format";
+import {
+  formatCompactNumber,
+  formatNumber,
+  formatWon,
+} from "../../_lib/format";
 import { useAppStore } from "../../_stores";
 
 type MonthCalendarProps = {
@@ -24,6 +28,16 @@ function describeDay(date: string, totals: Totals | undefined) {
   if (totals?.income) parts.push(`수입 ${formatWon(totals.income)}`);
   if (totals?.expense) parts.push(`지출 ${formatWon(totals.expense)}`);
   return parts.join(", ");
+}
+
+/** 좁은 화면(lg 미만)은 축약 표기, 넓은 화면은 전체 금액. */
+function Amount({ value }: { value: number }) {
+  return (
+    <>
+      <span className="lg:hidden">{formatCompactNumber(value)}</span>
+      <span className="hidden lg:inline">{formatNumber(value)}</span>
+    </>
+  );
 }
 
 export default function MonthCalendar({
@@ -44,7 +58,7 @@ export default function MonthCalendar({
         {WEEKDAY_LABELS.map((label, index) => (
           <div
             key={label}
-            className={`px-3 py-2 text-[12px] font-medium ${
+            className={`py-2 text-center text-[12px] font-medium md:px-2 md:text-left lg:px-3 ${
               index === 0 ? "text-danger" : "text-fg-muted"
             }`}
           >
@@ -54,10 +68,8 @@ export default function MonthCalendar({
       </div>
 
       <div
-        className="grid min-h-0 flex-1 grid-cols-7"
-        style={{
-          gridTemplateRows: `repeat(${weeks.length}, minmax(5.5rem, 1fr))`,
-        }}
+        className="grid min-h-0 flex-1 grid-cols-7 grid-rows-[repeat(var(--weeks),minmax(3.75rem,auto))] md:grid-rows-[repeat(var(--weeks),minmax(5.5rem,1fr))]"
+        style={{ "--weeks": weeks.length } as React.CSSProperties}
       >
         {weeks.flat().map((cell) => {
           const totals = cell.inMonth ? dailyTotals.get(cell.date) : undefined;
@@ -80,7 +92,7 @@ export default function MonthCalendar({
               aria-pressed={isSelected}
               aria-current={isToday ? "date" : undefined}
               aria-label={describeDay(cell.date, totals)}
-              className={`relative flex min-w-0 flex-col justify-between border-b border-line-subtle px-3 pt-2.5 pb-2 text-left transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg ${
+              className={`relative flex min-w-0 flex-col items-center justify-between gap-1 border-b border-line-subtle px-0.5 pt-1.5 pb-1.5 text-left md:items-stretch md:gap-0 md:px-2 md:pt-2.5 md:pb-2 lg:px-3 transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg ${
                 isLastColumn ? "" : "border-r"
               } ${isSelected ? "bg-surface" : "hover:bg-surface-hover"}`}
             >
@@ -92,9 +104,9 @@ export default function MonthCalendar({
               )}
 
               <span
-                className={`inline-flex h-6 min-w-6 items-center justify-center self-start rounded-full text-[13px] tabular-nums ${
+                className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full text-[13px] tabular-nums md:self-start ${
                   isToday
-                    ? "-ml-1.5 bg-cta px-1.5 font-semibold text-cta-fg"
+                    ? "bg-cta px-1.5 font-semibold text-cta-fg md:-ml-1.5"
                     : `font-medium ${dayNumberColor}`
                 }`}
               >
@@ -102,21 +114,21 @@ export default function MonthCalendar({
               </span>
 
               {totals && (
-                <span className="flex flex-col items-end gap-0.5 text-[13px] leading-[18px] tabular-nums">
+                <span className="flex max-w-full flex-col items-center text-[11px] leading-[14px] tracking-tight whitespace-nowrap tabular-nums md:items-end md:gap-0.5 md:text-[12px] md:leading-[18px] lg:text-[13px] lg:tracking-normal">
                   {totals.income > 0 && (
-                    <span className="truncate text-income">
-                      +{formatNumber(totals.income)}
+                    <span className="max-w-full truncate text-income">
+                      +<Amount value={totals.income} />
                     </span>
                   )}
                   {totals.expense > 0 && (
                     <span
-                      className={`truncate ${
+                      className={`max-w-full truncate ${
                         isLargeExpense(totals.expense)
                           ? "font-medium text-danger"
                           : "text-fg"
                       }`}
                     >
-                      −{formatNumber(totals.expense)}
+                      −<Amount value={totals.expense} />
                     </span>
                   )}
                 </span>

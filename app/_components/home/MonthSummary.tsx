@@ -12,10 +12,11 @@ function Stat({
   valueClassName?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <dt className="text-[13px] text-fg-muted">{label}</dt>
+    <div className="flex min-w-0 flex-col gap-0.5 md:gap-1">
+      <dt className="text-[12px] text-fg-muted md:text-[13px]">{label}</dt>
       <dd
-        className={`text-[22px] leading-7 font-semibold tracking-tight tabular-nums ${valueClassName}`}
+        title={value}
+        className={`truncate text-[15px] leading-5 font-semibold tracking-tight whitespace-nowrap tabular-nums md:overflow-visible md:text-[22px] md:leading-7 ${valueClassName}`}
       >
         {value}
       </dd>
@@ -31,7 +32,7 @@ export default function MonthSummary({
   const { expense, income, balance } = selectMonthSummary(transactions);
 
   return (
-    <dl className="flex shrink-0 items-end gap-12 border-b border-line px-6 py-4">
+    <dl className="grid shrink-0 grid-cols-3 gap-3 border-b border-line px-4 py-3 md:flex md:items-end md:gap-12 md:px-6 md:py-4">
       <Stat label="지출" value={formatWon(expense)} />
       <Stat
         label="수입"

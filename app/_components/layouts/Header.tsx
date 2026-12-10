@@ -10,8 +10,9 @@ import {
 } from "../../_stores";
 import ThemeToggle from "../theme/ThemeToggle";
 
+// 모바일은 터치 영역 40px, 데스크톱(md 이상)은 기존 32px.
 const iconButtonClassName =
-  "inline-flex size-8 items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg";
+  "inline-flex size-10 items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg md:size-8";
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
   return (
@@ -36,7 +37,7 @@ function MonthNavigation() {
   const goToday = useAppStore((state) => state.goToday);
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-0.5 md:gap-1">
       <button
         type="button"
         onClick={() => shiftMonth(-1)}
@@ -47,7 +48,7 @@ function MonthNavigation() {
       </button>
       <h1
         aria-live="polite"
-        className="min-w-[6.75rem] text-center text-[15px] font-semibold tabular-nums"
+        className="min-w-[5.75rem] text-center text-[15px] font-semibold whitespace-nowrap tabular-nums md:min-w-[6.75rem]"
       >
         {formatMonthLabel(viewMonth)}
       </h1>
@@ -62,7 +63,7 @@ function MonthNavigation() {
       <button
         type="button"
         onClick={goToday}
-        className="ml-2 inline-flex h-8 items-center rounded-md border border-line px-3 text-[13px] font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+        className="ml-1.5 inline-flex h-10 items-center rounded-md border border-line px-3 text-[13px] whitespace-nowrap md:ml-2 md:h-8 font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
       >
         오늘
       </button>
@@ -78,9 +79,11 @@ function AddTransactionButton() {
     <button
       type="button"
       onClick={() => openCreate(selectedDate)}
-      className="inline-flex h-8 items-center gap-1 rounded-md bg-cta px-3.5 text-[13px] font-semibold text-cta-fg transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+      className="inline-flex h-10 items-center gap-1 rounded-md bg-cta px-3.5 text-[13px] whitespace-nowrap md:h-8 font-semibold text-cta-fg transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
     >
-      <span aria-hidden="true">+</span> 내역 추가
+      <span aria-hidden="true">+</span>
+      {/* 아주 좁은 화면(360px 미만)에서는 '추가'만 남긴다. */}
+      <span className="max-[22.5rem]:sr-only">내역</span> 추가
     </button>
   );
 }
@@ -91,25 +94,47 @@ export default function Header() {
   const isLogin = pathname === "/login";
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-canvas px-5">
-      <div className="flex items-center gap-8">
-        <Link href="/" className="text-[17px] font-bold tracking-tight text-fg">
-          가계부
-        </Link>
-        {isHome && <MonthNavigation />}
-      </div>
-      <div className="flex items-center gap-2">
-        {!isLogin && (
+    <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-canvas">
+      {/* border-b 포함 3.5rem. 데스크톱 홈 높이 계산(100dvh - 3.5rem)과 맞춘다. */}
+      <div className="flex h-[calc(3.5rem-1px)] items-center justify-between gap-4 px-4 md:px-5">
+        <div className="flex items-center gap-8">
           <Link
-            href="/login"
-            className="inline-flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+            href="/"
+            className="text-[17px] font-bold tracking-tight text-fg"
           >
-            로그인
+            가계부
           </Link>
-        )}
-        <ThemeToggle />
-        {isHome && <AddTransactionButton />}
+          {isHome && (
+            <div className="hidden md:block">
+              <MonthNavigation />
+            </div>
+          )}
+        </div>
+        <div className="-mr-1.5 flex items-center gap-1 md:mr-0 md:gap-2">
+          {!isLogin && (
+            <Link
+              href="/login"
+              className="inline-flex h-10 items-center rounded-md px-2.5 text-[13px] font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg md:h-8"
+            >
+              로그인
+            </Link>
+          )}
+          <ThemeToggle />
+          {isHome && (
+            <div className="hidden md:block">
+              <AddTransactionButton />
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* 모바일 2줄: 월 이동 · 오늘 · + 내역 추가 */}
+      {isHome && (
+        <div className="flex h-13 items-center justify-between gap-2 px-2 pr-4 md:hidden">
+          <MonthNavigation />
+          <AddTransactionButton />
+        </div>
+      )}
     </header>
   );
 }

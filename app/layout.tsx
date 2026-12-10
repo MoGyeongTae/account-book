@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Header from "./_components/layouts/Header";
 import QueryProvider from "./_components/QueryProvider";
 import { themeScript } from "./_components/theme/themeScript";
@@ -7,6 +7,13 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "가계부",
   description: "월별 수입과 지출을 한눈에 보는 가계부",
+};
+
+// 바텀 시트 하단 버튼이 safe-area-inset-bottom을 읽을 수 있게 한다.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
