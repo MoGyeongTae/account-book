@@ -106,7 +106,7 @@ export default function AuthForm() {
         mode,
         credentials: { email: values.email.trim(), password: values.password },
       },
-      { onSuccess: () => router.push("/") },
+      { onSuccess: () => router.replace("/") },
     );
   };
 
@@ -187,7 +187,7 @@ export default function AuthForm() {
 
         <div
           role="alert"
-          className="rounded-lg bg-danger/8 px-3.5 py-2.5 text-[13px] leading-5 text-danger empty:hidden"
+          className="rounded-lg bg-danger/8 px-3.5 py-2.5 text-[13px] leading-5 whitespace-pre-line text-danger empty:hidden"
         >
           {mutation.error ? mutation.error.message : ""}
         </div>

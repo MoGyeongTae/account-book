@@ -7,21 +7,35 @@ import {
 } from "@tanstack/react-query";
 import {
   createTransaction,
+  fetchMonthSummary,
   fetchMonthTransactions,
   removeTransaction,
   updateTransaction,
 } from "./api";
 import type { TransactionInput } from "./types";
 
+/**
+ * 월 목록과 월 요약을 같은 루트 키 아래에 둔다.
+ * 루트 키 하나만 무효화하면 요약·캘린더·선택일 내역·카테고리가 함께 다시 받아진다.
+ */
 export const transactionKeys = {
   all: ["transactions"] as const,
   month: (month: string) => [...transactionKeys.all, "month", month] as const,
+  summary: (month: string) =>
+    [...transactionKeys.all, "summary", month] as const,
 };
 
 export function monthTransactionsQuery(month: string) {
   return queryOptions({
     queryKey: transactionKeys.month(month),
     queryFn: () => fetchMonthTransactions(month),
+  });
+}
+
+export function monthSummaryQuery(month: string) {
+  return queryOptions({
+    queryKey: transactionKeys.summary(month),
+    queryFn: () => fetchMonthSummary(month),
   });
 }
 
@@ -32,9 +46,17 @@ export function useMonthTransactions(month: string) {
   });
 }
 
+export function useMonthSummary(month: string) {
+  return useQuery({
+    ...monthSummaryQuery(month),
+    placeholderData: keepPreviousData,
+  });
+}
+
 /**
- * 변경 후에는 모든 월 캐시를 무효화한다. 날짜를 다른 달로 옮기는 수정도 있어서
+ * 변경 후에는 모든 월의 목록과 요약을 무효화한다. 날짜를 다른 달로 옮기는 수정도 있어서
  * 해당 월만 고르기보다 전체를 다시 받는 편이 단순하고 안전하다.
+ * Promise를 돌려줘서, 화면이 새 데이터를 받은 뒤에 시트가 닫히게 한다.
  */
 function useInvalidateTransactions() {
   const queryClient = useQueryClient();

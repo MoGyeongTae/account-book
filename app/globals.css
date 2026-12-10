@@ -103,3 +103,13 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* 데이터를 다시 받는 동안 홈 맨 위에 흐르는 진행 표시 */
+@keyframes loading-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

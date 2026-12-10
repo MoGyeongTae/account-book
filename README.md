@@ -20,6 +20,23 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## 백엔드(account-book-server)와 함께 실행
+
+`NEXT_PUBLIC_API_BASE_URL`이 있으면 NestJS API에 붙고, 없으면 목업 데이터로 동작합니다.
+
+```bash
+# 1) 서버: account-book-server README대로 .env를 채우고 마이그레이션 후 실행 (http://localhost:4000)
+npm run prisma:deploy && npm run start:dev
+
+# 2) 프론트
+cp .env.example .env.local   # NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/api
+npm run dev                  # http://localhost:3000
+```
+
+- 서버 `.env`의 `FRONTEND_ORIGIN`은 프론트 주소(`http://localhost:3000`)와 같아야 합니다.
+- `NEXT_PUBLIC_` 값은 빌드 때 번들에 들어가므로 바꾸면 dev 서버를 다시 시작하세요.
+- access 토큰은 `localStorage`, refresh 토큰은 httpOnly 쿠키입니다. 공통 클라이언트(`app/_lib/apiClient.ts`)가 401이면 refresh 후 한 번 재시도합니다.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -4,8 +4,13 @@ import {
   QueryClient,
 } from "@tanstack/react-query";
 import { connection } from "next/server";
+import { RequireAuth } from "./_components/auth/AuthGate";
 import HomeWorkspace from "./_components/home/HomeWorkspace";
-import { monthTransactionsQuery } from "./_features/transactions/queries";
+import {
+  monthSummaryQuery,
+  monthTransactionsQuery,
+} from "./_features/transactions/queries";
+import { isApiEnabled } from "./_lib/apiClient";
 import { getToday, toMonthKey } from "./_lib/date";
 
 export default async function Home() {
@@ -13,13 +18,21 @@ export default async function Home() {
   await connection();
 
   const queryClient = new QueryClient();
-  await queryClient.prefetchQuery(
-    monthTransactionsQuery(toMonthKey(getToday())),
-  );
+  // 목업 모드만 서버에서 미리 받는다. 실연동 모드는 access 토큰이 브라우저
+  // localStorage에만 있으므로 클라이언트에서 받는다.
+  if (!isApiEnabled) {
+    const month = toMonthKey(getToday());
+    await Promise.all([
+      queryClient.prefetchQuery(monthTransactionsQuery(month)),
+      queryClient.prefetchQuery(monthSummaryQuery(month)),
+    ]);
+  }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <HomeWorkspace />
+      <RequireAuth>
+        <HomeWorkspace />
+      </RequireAuth>
     </HydrationBoundary>
   );
 }
