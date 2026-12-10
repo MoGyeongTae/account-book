@@ -19,10 +19,10 @@ export default function HomeWorkspace() {
   );
 
   return (
-    // 모바일(md 미만): 요약 → 캘린더 → 선택일 내역 → 카테고리를 한 열로 쌓고 페이지가 스크롤된다.
+    // 모바일·태블릿(lg 미만): 요약 → 캘린더 → 선택일 내역 → 카테고리를 한 열로 쌓고 페이지가 스크롤된다.
     // 데스크톱: 화면 높이에 맞춘 2열 워크스페이스.
-    <div className="flex flex-col md:grid md:h-[calc(100dvh-3.5rem)] md:min-h-[640px] md:grid-cols-[minmax(0,1fr)_300px]">
-      <main className="flex min-h-0 min-w-0 flex-col md:border-r md:border-line">
+    <div className="flex flex-col lg:grid lg:h-[calc(100dvh-3.5rem)] lg:min-h-[640px] lg:grid-cols-[minmax(0,1fr)_300px]">
+      <main className="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-line">
         <MonthSummary transactions={transactions} />
         <MonthCalendar
           month={viewMonth}
@@ -33,7 +33,7 @@ export default function HomeWorkspace() {
       </main>
       <aside
         aria-label="선택한 날짜와 카테고리"
-        className="flex min-h-0 flex-col border-t border-line md:border-t-0"
+        className="flex min-h-0 flex-col border-t border-line lg:border-t-0"
       >
         <DayInspector date={selectedDate} transactions={transactions} />
         <CategoryBreakdown month={viewMonth} transactions={transactions} />

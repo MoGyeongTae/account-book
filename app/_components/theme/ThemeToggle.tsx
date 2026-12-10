@@ -53,7 +53,7 @@ export default function ThemeToggle() {
       onClick={handleClick}
       aria-label="라이트/다크 모드 전환"
       title="라이트/다크 모드 전환"
-      className="inline-flex size-10 items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg md:size-8"
+      className="inline-flex size-10 items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg lg:size-8"
     >
       {/* 라이트 모드: 달 */}
       <svg

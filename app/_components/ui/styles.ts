@@ -3,7 +3,7 @@
 export const fieldLabelClassName = "text-[13px] font-medium text-fg-secondary";
 
 export const inputClassName =
-  "h-10 w-full rounded-lg border border-line bg-canvas px-3 text-[16px] text-fg md:text-[14px] outline-none transition-[border-color,box-shadow] duration-[180ms] placeholder:text-fg-muted hover:border-fg-muted/60 focus:border-fg focus:ring-1 focus:ring-fg aria-invalid:border-danger aria-invalid:focus:ring-danger motion-reduce:transition-none disabled:opacity-60";
+  "h-10 w-full rounded-lg border border-line bg-canvas px-3 text-[16px] text-fg lg:text-[14px] outline-none transition-[border-color,box-shadow] duration-[180ms] placeholder:text-fg-muted hover:border-fg-muted/60 focus:border-fg focus:ring-1 focus:ring-fg aria-invalid:border-danger aria-invalid:focus:ring-danger motion-reduce:transition-none disabled:opacity-60";
 
 export const fieldErrorClassName = "text-[12px] text-danger";
 

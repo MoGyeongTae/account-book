@@ -28,7 +28,7 @@ export default function SegmentedControl<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative flex h-10 cursor-pointer items-center justify-center rounded-md text-[14px] font-medium text-fg-muted transition-[background-color,color,box-shadow] duration-[180ms] select-none hover:text-fg-secondary has-checked:bg-canvas has-checked:text-fg has-checked:shadow-[0_1px_2px_rgb(0_0_0/0.08)] has-focus-visible:outline-2 has-focus-visible:outline-fg motion-reduce:transition-none dark:has-checked:bg-surface-hover dark:has-checked:shadow-none md:h-8"
+            className="relative flex h-10 cursor-pointer items-center justify-center rounded-md text-[14px] font-medium text-fg-muted transition-[background-color,color,box-shadow] duration-[180ms] select-none hover:text-fg-secondary has-checked:bg-canvas has-checked:text-fg has-checked:shadow-[0_1px_2px_rgb(0_0_0/0.08)] has-focus-visible:outline-2 has-focus-visible:outline-fg motion-reduce:transition-none dark:has-checked:bg-surface-hover dark:has-checked:shadow-none lg:h-8"
           >
             <input
               type="radio"

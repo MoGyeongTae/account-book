@@ -10,7 +10,7 @@ const FOCUSABLE_SELECTOR =
 
 /**
  * 내역 추가/수정/삭제 시트. 홈에서 한 번만 마운트한다.
- * 모바일(md 미만)은 하단 바텀 시트, 데스크톱은 우측 드로어.
+ * 모바일·태블릿(lg 미만)은 하단 바텀 시트, 데스크톱은 우측 드로어.
  */
 export default function TransactionDrawer() {
   const isOpen = useTransactionDrawer((state) => state.isOpen);
@@ -115,13 +115,13 @@ export default function TransactionDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="transaction-drawer-title"
-        className={`absolute inset-x-0 bottom-0 flex max-h-[calc(100dvh-2.5rem)] flex-col rounded-t-2xl border-t border-line bg-canvas shadow-[0_-8px_24px_rgb(0_0_0/0.08)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-[420px] md:max-w-full md:rounded-none md:border-t-0 md:border-l md:shadow-[-8px_0_24px_rgb(0_0_0/0.06)] dark:shadow-none ${
+        className={`absolute inset-x-0 bottom-0 flex pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:pl-0 max-h-[calc(100dvh-2.5rem)] flex-col rounded-t-2xl border-t border-line bg-canvas shadow-[0_-8px_24px_rgb(0_0_0/0.08)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none lg:inset-x-auto lg:inset-y-0 lg:right-0 lg:max-h-none lg:w-[420px] lg:max-w-full lg:rounded-none lg:border-t-0 lg:border-l lg:shadow-[-8px_0_24px_rgb(0_0_0/0.06)] dark:shadow-none ${
           isOpen
-            ? "translate-y-0 md:translate-x-0"
-            : "translate-y-full md:translate-x-full md:translate-y-0"
+            ? "translate-y-0 lg:translate-x-0"
+            : "translate-y-full lg:translate-x-full lg:translate-y-0"
         }`}
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4 md:px-6">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4 lg:px-6">
           <h2
             id="transaction-drawer-title"
             className="text-[16px] font-semibold tracking-tight"
@@ -132,7 +132,7 @@ export default function TransactionDrawer() {
             type="button"
             onClick={close}
             aria-label="닫기"
-            className="-mr-2 inline-flex size-10 items-center md:size-8 justify-center rounded-md text-fg-secondary transition-colors duration-[180ms] hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg motion-reduce:transition-none"
+            className="-mr-2 inline-flex size-10 items-center lg:size-8 justify-center rounded-md text-fg-secondary transition-colors duration-[180ms] hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg motion-reduce:transition-none"
           >
             <svg
               viewBox="0 0 20 20"
