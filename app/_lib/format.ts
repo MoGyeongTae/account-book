@@ -11,7 +11,7 @@ export function formatWon(value: number) {
 /** 부호를 붙인 원화. 0은 부호 없이. */
 export function formatSignedWon(value: number) {
   if (value === 0) return formatWon(0);
-  return `${value > 0 ? "+" : "−"}${formatWon(Math.abs(value))}`;
+  return `${value > 0 ? "+" : "-"}${formatWon(Math.abs(value))}`;
 }
 
 export function formatPercent(ratio: number) {

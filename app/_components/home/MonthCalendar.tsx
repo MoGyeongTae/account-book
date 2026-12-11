@@ -125,11 +125,11 @@ export default function MonthCalendar({
                     <span
                       className={`max-w-full truncate ${
                         isLargeExpense(totals.expense)
-                          ? "font-medium text-danger"
-                          : "text-fg"
+                          ? "font-medium text-expense"
+                          : "text-expense"
                       }`}
                     >
-                      −<Amount value={totals.expense} />
+                      -<Amount value={totals.expense} />
                     </span>
                   )}
                 </span>

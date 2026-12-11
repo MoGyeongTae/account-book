@@ -47,7 +47,7 @@ export default function DayInspector({
           </button>
         </div>
         <p className="mt-1 text-[13px] text-fg-secondary tabular-nums">
-          지출 {formatWon(expense)}
+          지출 <span className="text-expense">{formatWon(expense)}</span>
           <span className="mx-1.5 text-fg-muted">·</span>
           수입 <span className="text-income">{formatWon(income)}</span>
         </p>
@@ -69,8 +69,8 @@ export default function DayInspector({
               const amountClassName = isIncome
                 ? "text-income"
                 : isLargeExpense(transaction.amount)
-                  ? "text-danger"
-                  : "text-fg";
+                  ? "font-semibold text-expense"
+                  : "text-expense";
 
               return (
                 <li
@@ -95,7 +95,7 @@ export default function DayInspector({
                       <span
                         className={`text-sm font-medium tabular-nums ${amountClassName}`}
                       >
-                        {isIncome ? "+" : "−"}
+                        {isIncome ? "+" : "-"}
                         {formatWon(transaction.amount)}
                       </span>
                       <svg
