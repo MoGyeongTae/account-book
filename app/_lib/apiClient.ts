@@ -114,7 +114,7 @@ export function refreshAccessToken(): Promise<string> {
 }
 
 export type ApiRequestOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   /** Bearer 토큰을 붙이고, 401이면 refresh 후 한 번 재시도한다. */
   auth?: boolean;

@@ -6,6 +6,7 @@ import {
 import { connection } from "next/server";
 import { RequireAuth } from "./_components/auth/AuthGate";
 import HomeWorkspace from "./_components/home/HomeWorkspace";
+import { monthBudgetQuery } from "./_features/budgets/queries";
 import {
   monthSummaryQuery,
   monthTransactionsQuery,
@@ -25,6 +26,7 @@ export default async function Home() {
     await Promise.all([
       queryClient.prefetchQuery(monthTransactionsQuery(month)),
       queryClient.prefetchQuery(monthSummaryQuery(month)),
+      queryClient.prefetchQuery(monthBudgetQuery(month)),
     ]);
   }
 

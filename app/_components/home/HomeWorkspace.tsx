@@ -69,7 +69,7 @@ export default function HomeWorkspace() {
 
       <main className="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-line">
         {error && <LoadError message={error.message} onRetry={retry} />}
-        <MonthSummary summary={summary} />
+        <MonthSummary month={viewMonth} today={today} summary={summary} />
         <MonthCalendar
           month={viewMonth}
           today={today}

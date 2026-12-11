@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { Transaction } from "../../_features/transactions/types";
 import { useAppStore, useTransactionDrawer } from "../../_stores";
+import { useDialogFocus } from "../ui/useDialogFocus";
 import TransactionForm from "./TransactionForm";
-
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * 내역 추가/수정/삭제 시트. 홈에서 한 번만 마운트한다.
@@ -21,66 +19,9 @@ export default function TransactionDrawer() {
 
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // 열릴 때: 첫 입력에 포커스, ESC 닫기, Tab 순환. 닫힐 때: 원래 위치로 포커스 복귀.
-  useEffect(() => {
-    if (!isOpen) return;
-    const panel = panelRef.current;
-    if (!panel) return;
-
-    const returnTo =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-
-    const first =
-      panel.querySelector<HTMLElement>("[data-autofocus]") ??
-      panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-    first?.focus({ preventScroll: true });
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-        return;
-      }
-      if (event.key !== "Tab") return;
-
-      const focusable = [
-        ...panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      ].filter((element) => element.offsetParent !== null);
-      if (focusable.length === 0) return;
-
-      const firstElement = focusable[0];
-      const lastElement = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      if (
-        event.shiftKey &&
-        (active === firstElement || !panel.contains(active))
-      ) {
-        event.preventDefault();
-        lastElement.focus();
-      } else if (
-        !event.shiftKey &&
-        (active === lastElement || !panel.contains(active))
-      ) {
-        event.preventDefault();
-        firstElement.focus();
-      }
-    };
-
-    // 모바일은 페이지가 스크롤되므로 열린 동안 배경 스크롤을 막는다.
-    const root = document.documentElement;
-    const previousOverflow = root.style.overflow;
-    root.style.overflow = "hidden";
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      root.style.overflow = previousOverflow;
-      // 삭제로 원래 행이 사라졌다면 복귀하지 않는다.
-      if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
-    };
-  }, [isOpen, session, close]);
+  // 열릴 때 첫 입력에 포커스·ESC·Tab 순환, 닫힐 때 연 버튼으로 포커스 복귀.
+  // 삭제로 원래 행이 사라졌다면 복귀하지 않는다.
+  useDialogFocus(panelRef, isOpen, close, session);
 
   const handleDone = (saved?: Transaction) => {
     // 저장한 날짜로 선택을 옮겨, 다른 날짜로 추가/이동한 내역도 바로 보이게 한다.
