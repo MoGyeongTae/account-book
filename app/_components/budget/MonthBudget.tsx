@@ -36,7 +36,7 @@ const BAR_FILL_CLASS: Record<BudgetStatus, string> = {
 
 /** 아래(모바일·태블릿)는 요약 밑 한 줄, lg 이상은 요약 오른쪽. */
 const containerClassName =
-  "flex min-h-12 items-center border-t border-line px-4 py-2 md:px-6 lg:min-h-0 lg:max-w-[380px] lg:min-w-0 lg:flex-1 lg:justify-end lg:border-t-0 lg:p-0";
+  "flex min-h-12 items-center border-t border-line px-4 py-2 md:px-6 lg:min-h-0 lg:w-full lg:justify-end lg:border-t-0 lg:p-0";
 
 function PencilIcon() {
   return (

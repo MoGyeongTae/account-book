@@ -1,6 +1,17 @@
 import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { getToday } from "../../_lib/date";
 import { getMockCycleStartDay } from "../budgets/mockSettings";
 import { resolveBudgetPeriod } from "../budgets/period";
+import {
+  addMockSkip,
+  getMockRules,
+  getMockSkips,
+} from "../recurring/mockStore";
+import {
+  isVirtualId,
+  occurrenceKey,
+  projectOccurrences,
+} from "../recurring/projection";
 import {
   type MonthSummaryModel,
   type ServerMonthlySummary,
@@ -11,7 +22,12 @@ import {
   toTransaction,
   toTransactions,
 } from "./adapters";
-import { mockTransactions } from "./mockData";
+import {
+  getMockTransactions,
+  nextMockId,
+  setMockTransactions,
+  wait,
+} from "./mockStore";
 import type { Transaction, TransactionInput } from "./types";
 
 /*
@@ -20,75 +36,110 @@ import type { Transaction, TransactionInput } from "./types";
  * 호출부(queries.ts)는 어느 쪽인지 모른다.
  *
  *   fetchTransactionsInRange GET   /transactions?from=YYYY-MM-DD&to=YYYY-MM-DD (양 끝 포함)
- *   fetchMonthSummary       GET    /summary/monthly?month=YYYY-MM (예산 월 기간으로 집계)
+ *   fetchMonthSummary       GET    /summary/monthly?month=YYYY-MM[&includeUpcoming=false]
  *   createTransaction       POST   /transactions
  *   updateTransaction       PATCH  /transactions/:id
  *   removeTransaction       DELETE /transactions/:id
+ *
+ * 목록과 요약에는 반복 규칙의 예정 항목(isRecurring, isUpcoming)이 함께 온다.
+ * 목록은 늘 예정 항목까지 받아(includeUpcoming 기본 true) 화면이 isUpcoming으로 흐리게 그리고,
+ * 요약만 '예정 포함'을 끄면 includeUpcoming=false로 받는다.
  */
 
 // ── 목업 저장소 ──
-// 모듈 메모리에만 있어서 새로고침하면 초기 목업으로 돌아간다.
-let store: Transaction[] = [...mockTransactions];
-let sequence = 0;
-
-/** 네트워크 지연 흉내. 로딩 상태가 실제처럼 보이게 한다. */
-const MOCK_LATENCY_MS = 180;
-
-function wait(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function byDate(a: Transaction, b: Transaction) {
   return a.date.localeCompare(b.date);
 }
 
-function mockRange(from: string, to: string) {
-  return store
-    .filter((transaction) => transaction.date >= from && transaction.date <= to)
-    .sort(byDate);
+/** 저장한 내역 + 반복 규칙 예정 항목. 서버와 같이 저장·건너뛴 달은 예정 항목을 만들지 않는다. */
+function mockRange(from: string, to: string, includeUpcoming = true) {
+  const store = getMockTransactions();
+  const excluded = new Set(getMockSkips());
+  for (const transaction of store) {
+    if (transaction.recurringRuleId && transaction.recurringMonth) {
+      excluded.add(
+        occurrenceKey(transaction.recurringRuleId, transaction.recurringMonth),
+      );
+    }
+  }
+  const projected = projectOccurrences(
+    getMockRules(),
+    { from, to, today: getToday() },
+    excluded,
+  ).filter((occurrence) => includeUpcoming || !occurrence.isUpcoming);
+
+  return [
+    ...store.filter(
+      (transaction) => transaction.date >= from && transaction.date <= to,
+    ),
+    ...projected,
+  ].sort(byDate);
+}
+
+function assertSaved(id: string, action: string) {
+  if (isVirtualId(id)) {
+    throw new Error(
+      "정기 내역의 예정 항목은 '이번 달만 수정' 또는 '이번 달 건너뛰기'로 바꿔 주세요.",
+    );
+  }
+  if (!getMockTransactions().some((transaction) => transaction.id === id)) {
+    throw new Error(`${action}할 내역을 찾지 못했습니다.`);
+  }
 }
 
 const mockRepository = {
   async fetchTransactionsInRange(from: string, to: string) {
     return mockRange(from, to);
   },
-  async fetchMonthSummary(month: string) {
+  async fetchMonthSummary(month: string, includeUpcoming: boolean) {
     // 서버와 같이, 저장된 예산 시작일로 정한 기간을 집계한다.
     const cycleStartDay = getMockCycleStartDay();
     const period = resolveBudgetPeriod(month, cycleStartDay);
     return summarizeTransactions(
-      mockRange(period.from, period.to),
+      mockRange(period.from, period.to, includeUpcoming),
       cycleStartDay,
       period,
     );
   },
   async createTransaction(input: TransactionInput) {
-    await wait(MOCK_LATENCY_MS);
-    sequence += 1;
-    const created = {
-      ...input,
-      id: `local-${Date.now().toString(36)}-${sequence}`,
-    } as Transaction;
-    store = [...store, created];
+    await wait();
+    const created = { ...input, id: nextMockId() } as Transaction;
+    setMockTransactions([...getMockTransactions(), created]);
     return created;
   },
   async updateTransaction(id: string, input: TransactionInput) {
-    await wait(MOCK_LATENCY_MS);
-    if (!store.some((transaction) => transaction.id === id)) {
-      throw new Error("수정할 내역을 찾지 못했습니다.");
-    }
-    const updated = { ...input, id } as Transaction;
-    store = store.map((transaction) =>
-      transaction.id === id ? updated : transaction,
+    await wait();
+    assertSaved(id, "수정");
+    const current = getMockTransactions().find(
+      (transaction) => transaction.id === id,
+    );
+    // 저장된 반복 발생분은 규칙 연결을 유지한다.
+    const updated = {
+      ...input,
+      id,
+      recurringRuleId: current?.recurringRuleId ?? null,
+      recurringMonth: current?.recurringMonth ?? null,
+    } as Transaction;
+    setMockTransactions(
+      getMockTransactions().map((transaction) =>
+        transaction.id === id ? updated : transaction,
+      ),
     );
     return updated;
   },
   async removeTransaction(id: string) {
-    await wait(MOCK_LATENCY_MS);
-    if (!store.some((transaction) => transaction.id === id)) {
-      throw new Error("삭제할 내역을 찾지 못했습니다.");
+    await wait();
+    assertSaved(id, "삭제");
+    const target = getMockTransactions().find(
+      (transaction) => transaction.id === id,
+    );
+    // 서버와 같이, 저장된 반복 발생분을 지우면 그 달은 건너뛴 것으로 남긴다.
+    if (target?.recurringRuleId && target.recurringMonth) {
+      addMockSkip(target.recurringRuleId, target.recurringMonth);
     }
-    store = store.filter((transaction) => transaction.id !== id);
+    setMockTransactions(
+      getMockTransactions().filter((transaction) => transaction.id !== id),
+    );
   },
 };
 
@@ -102,9 +153,11 @@ const apiRepository = {
     );
     return toTransactions(rows);
   },
-  async fetchMonthSummary(month: string) {
+  async fetchMonthSummary(month: string, includeUpcoming: boolean) {
+    const params = new URLSearchParams({ month });
+    if (!includeUpcoming) params.set("includeUpcoming", "false");
     const summary = await apiRequest<ServerMonthlySummary>(
-      `/summary/monthly?month=${encodeURIComponent(month)}`,
+      `/summary/monthly?${params.toString()}`,
       { auth: true },
     );
     return toMonthSummary(summary);
@@ -141,8 +194,12 @@ export function fetchTransactionsInRange(
   return repository.fetchTransactionsInRange(from, to);
 }
 
-export function fetchMonthSummary(month: string): Promise<MonthSummaryModel> {
-  return repository.fetchMonthSummary(month);
+/** includeUpcoming이 false면 오늘 이후의 반복 규칙 예정 항목을 합계에서 뺀다. */
+export function fetchMonthSummary(
+  month: string,
+  includeUpcoming: boolean,
+): Promise<MonthSummaryModel> {
+  return repository.fetchMonthSummary(month, includeUpcoming);
 }
 
 export function createTransaction(

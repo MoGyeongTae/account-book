@@ -24,12 +24,23 @@ type MonthCalendarProps = {
   selectedDate: string;
   /** 그리드 전체의 날짜별 합계. undefined면 아직 불러오는 중 */
   dailyTotals: Record<string, Totals> | undefined;
+  /**
+   * '예정 포함'을 끈 동안 합계에서 뺀 예정 항목의 날짜별 합계.
+   * 그 유형의 실제 금액이 없는 날에만 흐리게 보여 준다.
+   */
+  upcomingTotals?: Record<string, Totals>;
 };
 
-function describeDay(date: string, totals: Totals | undefined) {
+function describeDay(
+  date: string,
+  totals: Totals | undefined,
+  upcoming: Totals | undefined,
+) {
   const parts = [formatDayLong(date)];
   if (totals?.income) parts.push(`수입 ${formatWon(totals.income)}`);
   if (totals?.expense) parts.push(`지출 ${formatWon(totals.expense)}`);
+  if (upcoming?.income) parts.push(`예정 수입 ${formatWon(upcoming.income)}`);
+  if (upcoming?.expense) parts.push(`예정 지출 ${formatWon(upcoming.expense)}`);
   return parts.join(", ");
 }
 
@@ -43,12 +54,18 @@ function Amount({ value }: { value: number }) {
   );
 }
 
+/** 흐린 예정 금액 앞 '예정'. 좁은 셀(md 미만)에서는 금액만. */
+function UpcomingMark() {
+  return <span className="hidden md:inline">예정 </span>;
+}
+
 export default function MonthCalendar({
   month,
   grid,
   today,
   selectedDate,
   dailyTotals,
+  upcomingTotals,
 }: MonthCalendarProps) {
   const setSelectedDate = useAppStore((state) => state.setSelectedDate);
   const { weeks } = grid;
@@ -77,6 +94,13 @@ export default function MonthCalendar({
       >
         {weeks.flat().map((cell) => {
           const totals = dailyTotals?.[cell.date];
+          const upcoming = upcomingTotals?.[cell.date];
+          const lines = [
+            { kind: "income", value: totals?.income ?? 0, upcoming: false },
+            { kind: "income", value: upcoming?.income ?? 0, upcoming: true },
+            { kind: "expense", value: totals?.expense ?? 0, upcoming: false },
+            { kind: "expense", value: upcoming?.expense ?? 0, upcoming: true },
+          ].filter((line) => line.value > 0);
           const isToday = cell.date === today;
           const isSelected = cell.date === selectedDate;
           const isSunday = cell.weekday === 0;
@@ -95,7 +119,7 @@ export default function MonthCalendar({
               onClick={() => setSelectedDate(cell.date)}
               aria-pressed={isSelected}
               aria-current={isToday ? "date" : undefined}
-              aria-label={describeDay(cell.date, totals)}
+              aria-label={describeDay(cell.date, totals, upcoming)}
               className={`relative flex min-w-0 flex-col items-center justify-between gap-1 border-b border-line-subtle px-0.5 pt-1.5 pb-1.5 text-left md:items-stretch md:gap-0 md:px-2 md:pt-2.5 md:pb-2 lg:px-3 transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg ${
                 isLastColumn ? "" : "border-r"
               } ${isSelected ? "bg-surface" : "hover:bg-surface-hover"}`}
@@ -117,29 +141,33 @@ export default function MonthCalendar({
                 {cell.day}
               </span>
 
-              {totals && (
+              {lines.length > 0 && (
                 // 앞뒤 달 칸의 금액은 흐리게 보인다. 예산 시작일과 무관하게 같은 모양이다.
+                // '예정 포함'을 끈 동안의 예정 금액은 실제 금액 아래에 더 흐리게 따로 보인다.
                 <span
                   className={`flex max-w-full flex-col items-center text-[11px] leading-[14px] tracking-tight whitespace-nowrap tabular-nums md:items-end md:gap-0.5 md:text-[12px] md:leading-[18px] lg:text-[13px] lg:tracking-normal ${
                     cell.inMonth ? "" : "opacity-50"
                   }`}
                 >
-                  {totals.income > 0 && (
-                    <span className="max-w-full truncate text-income">
-                      +<Amount value={totals.income} />
-                    </span>
-                  )}
-                  {totals.expense > 0 && (
+                  {lines.map((line) => (
                     <span
+                      key={`${line.kind}-${line.upcoming}`}
                       className={`max-w-full truncate ${
-                        isLargeExpense(totals.expense)
-                          ? "font-medium text-expense"
-                          : "text-expense"
+                        line.kind === "income" ? "text-income" : "text-expense"
+                      } ${
+                        line.upcoming
+                          ? "opacity-45"
+                          : line.kind === "expense" &&
+                              isLargeExpense(line.value)
+                            ? "font-medium"
+                            : ""
                       }`}
                     >
-                      -<Amount value={totals.expense} />
+                      {line.upcoming && <UpcomingMark />}
+                      {line.kind === "income" ? "+" : "-"}
+                      <Amount value={line.value} />
                     </span>
-                  )}
+                  ))}
                 </span>
               )}
             </button>

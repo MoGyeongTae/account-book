@@ -38,7 +38,8 @@ export default async function Home() {
     await Promise.all([
       queryClient.prefetchQuery(budgetSettingsQuery()),
       queryClient.prefetchQuery(rangeTransactionsQuery(range.from, range.to)),
-      queryClient.prefetchQuery(monthSummaryQuery(month)),
+      // '예정 포함' 기본값(켬). 끈 사용자는 하이드레이션 뒤 클라이언트에서 다시 받는다.
+      queryClient.prefetchQuery(monthSummaryQuery(month, true)),
       queryClient.prefetchQuery(monthBudgetQuery(month)),
     ]);
   }

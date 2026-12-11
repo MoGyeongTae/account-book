@@ -22,11 +22,14 @@ export const transactionKeys = {
   all: ["transactions"] as const,
   range: (from: string, to: string) =>
     [...transactionKeys.all, "range", from, to] as const,
-  summary: (month: string) =>
-    [...transactionKeys.all, "summary", month] as const,
+  summary: (month: string, includeUpcoming: boolean) =>
+    [...transactionKeys.all, "summary", month, { includeUpcoming }] as const,
 };
 
-/** from ~ to(양 끝 포함) 거래 목록. 캘린더 그리드와 예산 기간을 함께 덮는 범위를 받는다. */
+/**
+ * from ~ to(양 끝 포함) 거래 목록. 캘린더 그리드와 예산 기간을 함께 덮는 범위를 받는다.
+ * 반복 규칙 예정 항목은 늘 함께 받는다. '예정 포함'을 끄면 화면이 isUpcoming으로 흐리게 그리고 합계에서 뺀다.
+ */
 export function rangeTransactionsQuery(from: string, to: string) {
   return queryOptions({
     queryKey: transactionKeys.range(from, to),
@@ -34,10 +37,11 @@ export function rangeTransactionsQuery(from: string, to: string) {
   });
 }
 
-export function monthSummaryQuery(month: string) {
+/** includeUpcoming이 false면 오늘 이후의 예정 항목을 뺀 합계(요약·예산·카테고리) */
+export function monthSummaryQuery(month: string, includeUpcoming: boolean) {
   return queryOptions({
-    queryKey: transactionKeys.summary(month),
-    queryFn: () => fetchMonthSummary(month),
+    queryKey: transactionKeys.summary(month, includeUpcoming),
+    queryFn: () => fetchMonthSummary(month, includeUpcoming),
   });
 }
 
@@ -52,9 +56,13 @@ export function useRangeTransactions(
   });
 }
 
-export function useMonthSummary(month: string, enabled = true) {
+export function useMonthSummary(
+  month: string,
+  includeUpcoming: boolean,
+  enabled = true,
+) {
   return useQuery({
-    ...monthSummaryQuery(month),
+    ...monthSummaryQuery(month, includeUpcoming),
     enabled,
     placeholderData: keepPreviousData,
   });
