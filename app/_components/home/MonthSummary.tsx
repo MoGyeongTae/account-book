@@ -1,3 +1,4 @@
+import type { BudgetPeriod } from "../../_features/budgets/period";
 import type { MonthSummaryModel } from "../../_features/transactions/adapters";
 import { formatSignedWon, formatWon } from "../../_lib/format";
 import MonthBudget from "../budget/MonthBudget";
@@ -35,10 +36,13 @@ function Stat({
 export default function MonthSummary({
   month,
   today,
+  period,
   summary,
 }: {
   month: string;
   today: string;
+  /** 예산 월 기간. 요약 합계도 같은 기간으로 집계돼 온다. */
+  period: BudgetPeriod;
   summary: MonthSummaryModel | undefined;
 }) {
   const balance = summary?.balance ?? 0;
@@ -63,7 +67,12 @@ export default function MonthSummary({
           valueClassName={balance < 0 ? "text-danger" : "text-fg"}
         />
       </dl>
-      <MonthBudget month={month} today={today} spent={summary?.expense} />
+      <MonthBudget
+        month={month}
+        today={today}
+        period={summary?.period ?? period}
+        spent={summary?.expense}
+      />
     </div>
   );
 }

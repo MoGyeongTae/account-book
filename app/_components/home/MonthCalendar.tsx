@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
 import type { Totals } from "../../_features/transactions/selectors";
 import { isLargeExpense } from "../../_features/transactions/selectors";
 import {
-  buildMonthGrid,
+  type CalendarGrid,
   formatDayLong,
   formatMonthLabel,
   WEEKDAY_LABELS,
@@ -17,10 +16,13 @@ import {
 import { useAppStore } from "../../_stores";
 
 type MonthCalendarProps = {
+  /** 달력의 달 (YYYY-MM) */
   month: string;
+  /** 그 달의 주 그리드 */
+  grid: CalendarGrid;
   today: string;
   selectedDate: string;
-  /** 날짜별 합계. undefined면 아직 불러오는 중 */
+  /** 그리드 전체의 날짜별 합계. undefined면 아직 불러오는 중 */
   dailyTotals: Record<string, Totals> | undefined;
 };
 
@@ -43,12 +45,13 @@ function Amount({ value }: { value: number }) {
 
 export default function MonthCalendar({
   month,
+  grid,
   today,
   selectedDate,
   dailyTotals,
 }: MonthCalendarProps) {
   const setSelectedDate = useAppStore((state) => state.setSelectedDate);
-  const weeks = useMemo(() => buildMonthGrid(month), [month]);
+  const { weeks } = grid;
 
   return (
     <section
@@ -73,7 +76,7 @@ export default function MonthCalendar({
         style={{ "--weeks": weeks.length } as React.CSSProperties}
       >
         {weeks.flat().map((cell) => {
-          const totals = cell.inMonth ? dailyTotals?.[cell.date] : undefined;
+          const totals = dailyTotals?.[cell.date];
           const isToday = cell.date === today;
           const isSelected = cell.date === selectedDate;
           const isSunday = cell.weekday === 0;
@@ -115,7 +118,12 @@ export default function MonthCalendar({
               </span>
 
               {totals && (
-                <span className="flex max-w-full flex-col items-center text-[11px] leading-[14px] tracking-tight whitespace-nowrap tabular-nums md:items-end md:gap-0.5 md:text-[12px] md:leading-[18px] lg:text-[13px] lg:tracking-normal">
+                // 앞뒤 달 칸의 금액은 흐리게 보인다. 예산 시작일과 무관하게 같은 모양이다.
+                <span
+                  className={`flex max-w-full flex-col items-center text-[11px] leading-[14px] tracking-tight whitespace-nowrap tabular-nums md:items-end md:gap-0.5 md:text-[12px] md:leading-[18px] lg:text-[13px] lg:tracking-normal ${
+                    cell.inMonth ? "" : "opacity-50"
+                  }`}
+                >
                   {totals.income > 0 && (
                     <span className="max-w-full truncate text-income">
                       +<Amount value={totals.income} />

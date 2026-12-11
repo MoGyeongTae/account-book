@@ -1,9 +1,13 @@
 "use client";
 
+import { useMemo } from "react";
+import { useBudgetSettings } from "../../_features/budgets/queries";
 import {
   useMonthSummary,
-  useMonthTransactions,
+  useRangeTransactions,
 } from "../../_features/transactions/queries";
+import { selectDailyTotals } from "../../_features/transactions/selectors";
+import { buildMonthGrid, unionRange } from "../../_lib/date";
 import { useCalendarView } from "../../_stores";
 import TransactionDrawer from "../transactions/TransactionDrawer";
 import CategoryBreakdown from "./CategoryBreakdown";
@@ -36,16 +40,32 @@ function LoadError({
 }
 
 export default function HomeWorkspace() {
-  const { viewMonth, selectedDate, today } = useCalendarView();
-  const transactionsQuery = useMonthTransactions(viewMonth);
-  const summaryQuery = useMonthSummary(viewMonth);
+  const { viewMonth, selectedDate, today, period, isCycleReady } =
+    useCalendarView();
+  const settingsQuery = useBudgetSettings();
+
+  // 캘린더는 늘 달력의 달 그리드다. 합계·예산·카테고리는 그 달의 예산 기간(요약 응답)을 쓴다.
+  // 내역은 그리드 범위와 예산 기간을 합친 범위를 한 번에 받아 어느 쪽도 빠지지 않게 한다.
+  const grid = useMemo(() => buildMonthGrid(viewMonth), [viewMonth]);
+  const range = unionRange(grid, period);
+  const transactionsQuery = useRangeTransactions(range, isCycleReady);
+  const summaryQuery = useMonthSummary(viewMonth, isCycleReady);
 
   const transactions = transactionsQuery.data;
   const summary = summaryQuery.data;
-  const isFetching = transactionsQuery.isFetching || summaryQuery.isFetching;
-  const error = transactionsQuery.error ?? summaryQuery.error;
+  const dailyTotals = useMemo(
+    () => transactions && Object.fromEntries(selectDailyTotals(transactions)),
+    [transactions],
+  );
+  const isFetching =
+    settingsQuery.isFetching ||
+    transactionsQuery.isFetching ||
+    summaryQuery.isFetching;
+  const error =
+    settingsQuery.error ?? transactionsQuery.error ?? summaryQuery.error;
 
   const retry = () => {
+    if (settingsQuery.isError) settingsQuery.refetch();
     if (transactionsQuery.isError) transactionsQuery.refetch();
     if (summaryQuery.isError) summaryQuery.refetch();
   };
@@ -69,12 +89,18 @@ export default function HomeWorkspace() {
 
       <main className="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-line">
         {error && <LoadError message={error.message} onRetry={retry} />}
-        <MonthSummary month={viewMonth} today={today} summary={summary} />
-        <MonthCalendar
+        <MonthSummary
           month={viewMonth}
           today={today}
+          period={period}
+          summary={summary}
+        />
+        <MonthCalendar
+          month={viewMonth}
+          grid={grid}
+          today={today}
           selectedDate={selectedDate}
-          dailyTotals={summary?.dailyTotals}
+          dailyTotals={dailyTotals}
         />
       </main>
       <aside

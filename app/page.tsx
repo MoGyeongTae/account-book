@@ -6,13 +6,18 @@ import {
 import { connection } from "next/server";
 import { RequireAuth } from "./_components/auth/AuthGate";
 import HomeWorkspace from "./_components/home/HomeWorkspace";
-import { monthBudgetQuery } from "./_features/budgets/queries";
+import { getMockCycleStartDay } from "./_features/budgets/mockSettings";
+import { resolveBudgetPeriod } from "./_features/budgets/period";
+import {
+  budgetSettingsQuery,
+  monthBudgetQuery,
+} from "./_features/budgets/queries";
 import {
   monthSummaryQuery,
-  monthTransactionsQuery,
+  rangeTransactionsQuery,
 } from "./_features/transactions/queries";
 import { isApiEnabled } from "./_lib/apiClient";
-import { getToday, toMonthKey } from "./_lib/date";
+import { buildMonthGrid, getToday, toMonthKey, unionRange } from "./_lib/date";
 
 export default async function Home() {
   // '오늘'이 빌드 시점에 고정되지 않도록 요청마다 렌더한다.
@@ -22,9 +27,17 @@ export default async function Home() {
   // 목업 모드만 서버에서 미리 받는다. 실연동 모드는 access 토큰이 브라우저
   // localStorage에만 있으므로 클라이언트에서 받는다.
   if (!isApiEnabled) {
+    // 화면(useCalendarView, HomeWorkspace)과 같은 규칙: 오늘이 속한 달력의 달,
+    // 내역은 그 달 그리드와 예산 기간을 합친 범위.
+    const cycleStartDay = getMockCycleStartDay();
     const month = toMonthKey(getToday());
+    const range = unionRange(
+      buildMonthGrid(month),
+      resolveBudgetPeriod(month, cycleStartDay),
+    );
     await Promise.all([
-      queryClient.prefetchQuery(monthTransactionsQuery(month)),
+      queryClient.prefetchQuery(budgetSettingsQuery()),
+      queryClient.prefetchQuery(rangeTransactionsQuery(range.from, range.to)),
       queryClient.prefetchQuery(monthSummaryQuery(month)),
       queryClient.prefetchQuery(monthBudgetQuery(month)),
     ]);

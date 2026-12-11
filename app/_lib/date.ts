@@ -53,8 +53,15 @@ export type CalendarDay = {
   inMonth: boolean;
 };
 
-/** 일요일 시작 월간 그리드. 필요한 주 수만큼만 만든다. */
-export function buildMonthGrid(month: string): CalendarDay[][] {
+export type CalendarGrid = {
+  weeks: CalendarDay[][];
+  /** 그리드 첫 칸(일요일) ~ 마지막 칸(토요일) */
+  from: string;
+  to: string;
+};
+
+/** 일요일 시작 월간 그리드. 필요한 주 수만큼만 만든다. 예산 시작일과 무관하다. */
+export function buildMonthGrid(month: string): CalendarGrid {
   const first = dayjs(`${month}-01`);
   const start = first.startOf("week");
   const end = first.endOf("month").endOf("week");
@@ -74,7 +81,22 @@ export function buildMonthGrid(month: string): CalendarDay[][] {
     });
   }
 
-  return weeks;
+  return {
+    weeks,
+    from: start.format("YYYY-MM-DD"),
+    to: end.format("YYYY-MM-DD"),
+  };
+}
+
+/** 두 날짜 범위(양 끝 포함)를 모두 덮는 범위 */
+export function unionRange(
+  a: { from: string; to: string },
+  b: { from: string; to: string },
+) {
+  return {
+    from: a.from < b.from ? a.from : b.from,
+    to: a.to > b.to ? a.to : b.to,
+  };
 }
 
 export const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];

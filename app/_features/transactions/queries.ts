@@ -8,27 +8,29 @@ import {
 import {
   createTransaction,
   fetchMonthSummary,
-  fetchMonthTransactions,
+  fetchTransactionsInRange,
   removeTransaction,
   updateTransaction,
 } from "./api";
 import type { TransactionInput } from "./types";
 
 /**
- * 월 목록과 월 요약을 같은 루트 키 아래에 둔다.
+ * 기간 목록과 월 요약을 같은 루트 키 아래에 둔다.
  * 루트 키 하나만 무효화하면 요약·캘린더·선택일 내역·카테고리가 함께 다시 받아진다.
  */
 export const transactionKeys = {
   all: ["transactions"] as const,
-  month: (month: string) => [...transactionKeys.all, "month", month] as const,
+  range: (from: string, to: string) =>
+    [...transactionKeys.all, "range", from, to] as const,
   summary: (month: string) =>
     [...transactionKeys.all, "summary", month] as const,
 };
 
-export function monthTransactionsQuery(month: string) {
+/** from ~ to(양 끝 포함) 거래 목록. 캘린더 그리드와 예산 기간을 함께 덮는 범위를 받는다. */
+export function rangeTransactionsQuery(from: string, to: string) {
   return queryOptions({
-    queryKey: transactionKeys.month(month),
-    queryFn: () => fetchMonthTransactions(month),
+    queryKey: transactionKeys.range(from, to),
+    queryFn: () => fetchTransactionsInRange(from, to),
   });
 }
 
@@ -39,16 +41,21 @@ export function monthSummaryQuery(month: string) {
   });
 }
 
-export function useMonthTransactions(month: string) {
+export function useRangeTransactions(
+  range: { from: string; to: string },
+  enabled = true,
+) {
   return useQuery({
-    ...monthTransactionsQuery(month),
+    ...rangeTransactionsQuery(range.from, range.to),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }
 
-export function useMonthSummary(month: string) {
+export function useMonthSummary(month: string, enabled = true) {
   return useQuery({
     ...monthSummaryQuery(month),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }

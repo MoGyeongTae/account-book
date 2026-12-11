@@ -1,4 +1,6 @@
 import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { getMockCycleStartDay } from "../budgets/mockSettings";
+import { resolveBudgetPeriod } from "../budgets/period";
 import {
   type MonthSummaryModel,
   type ServerMonthlySummary,
@@ -17,8 +19,8 @@ import type { Transaction, TransactionInput } from "./types";
  * NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없으면 메모리 목업을 쓴다.
  * 호출부(queries.ts)는 어느 쪽인지 모른다.
  *
- *   fetchMonthTransactions  GET    /transactions?month=YYYY-MM
- *   fetchMonthSummary       GET    /summary/monthly?month=YYYY-MM
+ *   fetchTransactionsInRange GET   /transactions?from=YYYY-MM-DD&to=YYYY-MM-DD (양 끝 포함)
+ *   fetchMonthSummary       GET    /summary/monthly?month=YYYY-MM (예산 월 기간으로 집계)
  *   createTransaction       POST   /transactions
  *   updateTransaction       PATCH  /transactions/:id
  *   removeTransaction       DELETE /transactions/:id
@@ -40,18 +42,25 @@ function byDate(a: Transaction, b: Transaction) {
   return a.date.localeCompare(b.date);
 }
 
-function mockMonth(month: string) {
+function mockRange(from: string, to: string) {
   return store
-    .filter((transaction) => transaction.date.startsWith(`${month}-`))
+    .filter((transaction) => transaction.date >= from && transaction.date <= to)
     .sort(byDate);
 }
 
 const mockRepository = {
-  async fetchMonthTransactions(month: string) {
-    return mockMonth(month);
+  async fetchTransactionsInRange(from: string, to: string) {
+    return mockRange(from, to);
   },
   async fetchMonthSummary(month: string) {
-    return summarizeTransactions(mockMonth(month));
+    // 서버와 같이, 저장된 예산 시작일로 정한 기간을 집계한다.
+    const cycleStartDay = getMockCycleStartDay();
+    const period = resolveBudgetPeriod(month, cycleStartDay);
+    return summarizeTransactions(
+      mockRange(period.from, period.to),
+      cycleStartDay,
+      period,
+    );
   },
   async createTransaction(input: TransactionInput) {
     await wait(MOCK_LATENCY_MS);
@@ -85,9 +94,10 @@ const mockRepository = {
 
 // ── NestJS API ──
 const apiRepository = {
-  async fetchMonthTransactions(month: string) {
+  async fetchTransactionsInRange(from: string, to: string) {
+    const params = new URLSearchParams({ from, to });
     const rows = await apiRequest<ServerTransaction[]>(
-      `/transactions?month=${encodeURIComponent(month)}`,
+      `/transactions?${params.toString()}`,
       { auth: true },
     );
     return toTransactions(rows);
@@ -124,8 +134,11 @@ const apiRepository = {
 
 const repository = isApiEnabled ? apiRepository : mockRepository;
 
-export function fetchMonthTransactions(month: string): Promise<Transaction[]> {
-  return repository.fetchMonthTransactions(month);
+export function fetchTransactionsInRange(
+  from: string,
+  to: string,
+): Promise<Transaction[]> {
+  return repository.fetchTransactionsInRange(from, to);
 }
 
 export function fetchMonthSummary(month: string): Promise<MonthSummaryModel> {

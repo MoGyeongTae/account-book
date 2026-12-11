@@ -1,6 +1,13 @@
 import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
 import { mockBudgetRecords } from "./mockData";
-import { type Budget, MAX_BUDGET, MIN_BUDGET } from "./types";
+import { getMockCycleStartDay, setMockCycleStartDay } from "./mockSettings";
+import { isValidCycleStartDay, resolveBudgetPeriod } from "./period";
+import {
+  type Budget,
+  type BudgetSettings,
+  MAX_BUDGET,
+  MIN_BUDGET,
+} from "./types";
 
 /*
  * 월 예산 저장소.
@@ -9,6 +16,8 @@ import { type Budget, MAX_BUDGET, MIN_BUDGET } from "./types";
  *   fetchBudget   GET    /budgets?month=YYYY-MM
  *   saveBudget    PUT    /budgets/:month   { amount: number | null }
  *   removeBudget  DELETE /budgets/:month   (그 달 기록을 지워 이전 달 예산을 이어받는다)
+ *   fetchBudgetSettings  GET /budgets/settings  → { cycleStartDay }
+ *   saveBudgetSettings   PUT /budgets/settings  { cycleStartDay: 1 ~ 28 }
  */
 
 // ── 목업 저장소 ──
@@ -22,15 +31,32 @@ function wait(ms: number) {
 }
 
 function resolveMockBudget(month: string): Budget {
+  const cycleStartDay = getMockCycleStartDay();
+  const cycle = {
+    cycleStartDay,
+    period: resolveBudgetPeriod(month, cycleStartDay),
+  };
   let source: string | null = null;
   for (const key of records.keys()) {
     if (key <= month && (source === null || key > source)) source = key;
   }
   const amount = source === null ? null : (records.get(source) ?? null);
   if (source === null || amount === null) {
-    return { month, amount: null, isInherited: false, sourceMonth: null };
+    return {
+      month,
+      amount: null,
+      isInherited: false,
+      sourceMonth: null,
+      ...cycle,
+    };
   }
-  return { month, amount, isInherited: source !== month, sourceMonth: source };
+  return {
+    month,
+    amount,
+    isInherited: source !== month,
+    sourceMonth: source,
+    ...cycle,
+  };
 }
 
 function assertAmount(amount: number | null) {
@@ -56,6 +82,17 @@ const mockRepository = {
     next.delete(month);
     records = next;
   },
+  async fetchBudgetSettings(): Promise<BudgetSettings> {
+    return { cycleStartDay: getMockCycleStartDay() };
+  },
+  async saveBudgetSettings(cycleStartDay: number): Promise<BudgetSettings> {
+    await wait(MOCK_LATENCY_MS);
+    if (!isValidCycleStartDay(cycleStartDay)) {
+      throw new Error("예산 시작일은 1 ~ 28 사이의 정수여야 합니다.");
+    }
+    setMockCycleStartDay(cycleStartDay);
+    return { cycleStartDay };
+  },
 };
 
 // ── NestJS API ──
@@ -78,6 +115,16 @@ const apiRepository = {
       auth: true,
     });
   },
+  async fetchBudgetSettings() {
+    return apiRequest<BudgetSettings>("/budgets/settings", { auth: true });
+  },
+  async saveBudgetSettings(cycleStartDay: number) {
+    return apiRequest<BudgetSettings>("/budgets/settings", {
+      method: "PUT",
+      body: { cycleStartDay },
+      auth: true,
+    });
+  },
 };
 
 const repository = isApiEnabled ? apiRepository : mockRepository;
@@ -96,4 +143,14 @@ export function saveBudget(
 
 export function removeBudget(month: string): Promise<void> {
   return repository.removeBudget(month);
+}
+
+export function fetchBudgetSettings(): Promise<BudgetSettings> {
+  return repository.fetchBudgetSettings();
+}
+
+export function saveBudgetSettings(
+  cycleStartDay: number,
+): Promise<BudgetSettings> {
+  return repository.saveBudgetSettings(cycleStartDay);
 }
