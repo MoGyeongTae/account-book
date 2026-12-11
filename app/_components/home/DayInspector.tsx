@@ -95,7 +95,7 @@ export default function DayInspector({
                       <span
                         className={`text-sm font-medium tabular-nums ${amountClassName}`}
                       >
-                        {isIncome ? "+" : "−"}
+                        {isIncome ? "+" : "-"}
                         {formatWon(transaction.amount)}
                       </span>
                       <svg

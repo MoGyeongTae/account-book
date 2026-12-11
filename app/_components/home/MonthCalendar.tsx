@@ -129,7 +129,7 @@ export default function MonthCalendar({
                           : "text-fg"
                       }`}
                     >
-                      −<Amount value={totals.expense} />
+                      -<Amount value={totals.expense} />
                     </span>
                   )}
                 </span>
