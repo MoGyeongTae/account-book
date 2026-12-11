@@ -1,8 +1,15 @@
 "use client";
 
 import { useRef } from "react";
-import type { Transaction } from "../../_features/transactions/types";
-import { useAppStore, useTransactionDrawer } from "../../_stores";
+import {
+  getOccurrence,
+  type Transaction,
+} from "../../_features/transactions/types";
+import {
+  useAppStore,
+  useRecurringDrawer,
+  useTransactionDrawer,
+} from "../../_stores";
 import { useDialogFocus } from "../ui/useDialogFocus";
 import TransactionForm from "./TransactionForm";
 
@@ -16,6 +23,7 @@ export default function TransactionDrawer() {
   const target = useTransactionDrawer((state) => state.target);
   const close = useTransactionDrawer((state) => state.close);
   const setSelectedDate = useAppStore((state) => state.setSelectedDate);
+  const openRule = useRecurringDrawer((state) => state.openRule);
 
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -29,7 +37,20 @@ export default function TransactionDrawer() {
     close();
   };
 
-  const title = target?.mode === "edit" ? "내역 수정" : "내역 추가";
+  // 정기 내역(예정 항목·저장된 발생분)은 그 달만 고치는 폼으로 연다.
+  const occurrence =
+    target?.mode === "edit" ? getOccurrence(target.transaction) : null;
+  const title =
+    target?.mode !== "edit"
+      ? "내역 추가"
+      : occurrence
+        ? "정기 내역 수정"
+        : "내역 수정";
+
+  const editRule = (ruleId: string) => {
+    close();
+    openRule(ruleId);
+  };
 
   return (
     <div
@@ -96,6 +117,15 @@ export default function TransactionDrawer() {
               mode="create"
               date={target.date}
               onDone={handleDone}
+            />
+          ) : occurrence ? (
+            <TransactionForm
+              key={session}
+              mode="occurrence"
+              transaction={target.transaction}
+              occurrence={occurrence}
+              onDone={handleDone}
+              onEditRule={() => editRule(occurrence.ruleId)}
             />
           ) : (
             <TransactionForm

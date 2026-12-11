@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useBudgetSettings } from "../../_features/budgets/queries";
+import { useIncludeUpcoming } from "../../_features/recurring/useIncludeUpcoming";
 import {
   useMonthSummary,
   useRangeTransactions,
@@ -9,6 +10,7 @@ import {
 import { selectDailyTotals } from "../../_features/transactions/selectors";
 import { buildMonthGrid, unionRange } from "../../_lib/date";
 import { useCalendarView } from "../../_stores";
+import RecurringDrawer from "../recurring/RecurringDrawer";
 import TransactionDrawer from "../transactions/TransactionDrawer";
 import CategoryBreakdown from "./CategoryBreakdown";
 import DayInspector from "./DayInspector";
@@ -43,20 +45,41 @@ export default function HomeWorkspace() {
   const { viewMonth, selectedDate, today, period, isCycleReady } =
     useCalendarView();
   const settingsQuery = useBudgetSettings();
+  const includeUpcoming = useIncludeUpcoming();
 
   // 캘린더는 늘 달력의 달 그리드다. 합계·예산·카테고리는 그 달의 예산 기간(요약 응답)을 쓴다.
   // 내역은 그리드 범위와 예산 기간을 합친 범위를 한 번에 받아 어느 쪽도 빠지지 않게 한다.
   const grid = useMemo(() => buildMonthGrid(viewMonth), [viewMonth]);
   const range = unionRange(grid, period);
   const transactionsQuery = useRangeTransactions(range, isCycleReady);
-  const summaryQuery = useMonthSummary(viewMonth, isCycleReady);
+  const summaryQuery = useMonthSummary(
+    viewMonth,
+    includeUpcoming,
+    isCycleReady,
+  );
 
   const transactions = transactionsQuery.data;
   const summary = summaryQuery.data;
-  const dailyTotals = useMemo(
-    () => transactions && Object.fromEntries(selectDailyTotals(transactions)),
-    [transactions],
-  );
+  // 목록은 늘 예정 항목까지 받는다. '예정 포함'을 끄면 예정 항목은 캘린더 합계에서 빼고
+  // 따로 모아 흐리게 보여 준다. 요약·예산·카테고리는 includeUpcoming=false 요약을 쓴다.
+  const { dailyTotals, upcomingTotals } = useMemo(() => {
+    if (!transactions)
+      return { dailyTotals: undefined, upcomingTotals: undefined };
+    if (includeUpcoming) {
+      return {
+        dailyTotals: Object.fromEntries(selectDailyTotals(transactions)),
+        upcomingTotals: undefined,
+      };
+    }
+    return {
+      dailyTotals: Object.fromEntries(
+        selectDailyTotals(transactions.filter((item) => !item.isUpcoming)),
+      ),
+      upcomingTotals: Object.fromEntries(
+        selectDailyTotals(transactions.filter((item) => item.isUpcoming)),
+      ),
+    };
+  }, [transactions, includeUpcoming]);
   const isFetching =
     settingsQuery.isFetching ||
     transactionsQuery.isFetching ||
@@ -101,16 +124,22 @@ export default function HomeWorkspace() {
           today={today}
           selectedDate={selectedDate}
           dailyTotals={dailyTotals}
+          upcomingTotals={upcomingTotals}
         />
       </main>
       <aside
         aria-label="선택한 날짜와 카테고리"
         className="flex min-h-0 flex-col border-t border-line lg:border-t-0"
       >
-        <DayInspector date={selectedDate} transactions={transactions} />
+        <DayInspector
+          date={selectedDate}
+          transactions={transactions}
+          includeUpcoming={includeUpcoming}
+        />
         <CategoryBreakdown month={viewMonth} summary={summary} />
       </aside>
       <TransactionDrawer />
+      <RecurringDrawer />
     </div>
   );
 }
