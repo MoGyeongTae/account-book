@@ -16,6 +16,7 @@
   --cta: #14171f;
   --cta-fg: #ffffff;
   --income: #16794c;
+  --expense: #c8323b;
   --danger: #c93b42;
   --stack-1: #3b4659;
   --stack-2: #64748b;
@@ -36,6 +37,7 @@
   --cta: #f1f2f5;
   --cta-fg: #111214;
   --income: #4ade9a;
+  --expense: #f87171;
   --danger: #f0757c;
   --stack-1: #94a3b8;
   --stack-2: #64748b;
@@ -55,6 +57,7 @@
   --color-cta: var(--cta);
   --color-cta-fg: var(--cta-fg);
   --color-income: var(--income);
+  --color-expense: var(--expense);
   --color-danger: var(--danger);
   --color-stack-1: var(--stack-1);
   --color-stack-2: var(--stack-2);

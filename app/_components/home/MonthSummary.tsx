@@ -40,7 +40,11 @@ export default function MonthSummary({
 
   return (
     <dl className="grid shrink-0 grid-cols-3 gap-3 border-b border-line px-4 py-3 md:flex md:items-end md:gap-12 md:px-6 md:py-4">
-      <Stat label="지출" value={summary && formatWon(summary.expense)} />
+      <Stat
+        label="지출"
+        value={summary && formatWon(summary.expense)}
+        valueClassName="text-expense"
+      />
       <Stat
         label="수입"
         value={summary && formatSignedWon(summary.income)}
