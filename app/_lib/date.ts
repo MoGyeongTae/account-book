@@ -27,6 +27,15 @@ export function formatMonthLabel(month: string) {
   return dayjs(`${month}-01`).format("YYYY년 M월");
 }
 
+/** 2026-11 → "11월". base(YYYY-MM)와 해가 다르면 "2025년 11월" */
+export function formatMonthShort(month: string, base?: string) {
+  const label = `${Number(month.slice(5, 7))}월`;
+  if (base && base.slice(0, 4) !== month.slice(0, 4)) {
+    return `${month.slice(0, 4)}년 ${label}`;
+  }
+  return label;
+}
+
 /** 2026-12-10 → 12월 10일 (목) */
 export function formatDayTitle(date: string) {
   return dayjs(date).locale("ko").format("M월 D일 (dd)");

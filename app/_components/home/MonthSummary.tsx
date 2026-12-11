@@ -1,5 +1,6 @@
 import type { MonthSummaryModel } from "../../_features/transactions/adapters";
 import { formatSignedWon, formatWon } from "../../_lib/format";
+import MonthBudget from "../budget/MonthBudget";
 
 function Stat({
   label,
@@ -32,29 +33,37 @@ function Stat({
 }
 
 export default function MonthSummary({
+  month,
+  today,
   summary,
 }: {
+  month: string;
+  today: string;
   summary: MonthSummaryModel | undefined;
 }) {
   const balance = summary?.balance ?? 0;
 
   return (
-    <dl className="grid shrink-0 grid-cols-3 gap-3 border-b border-line px-4 py-3 md:flex md:items-end md:gap-12 md:px-6 md:py-4">
-      <Stat
-        label="지출"
-        value={summary && formatWon(summary.expense)}
-        valueClassName="text-expense"
-      />
-      <Stat
-        label="수입"
-        value={summary && formatSignedWon(summary.income)}
-        valueClassName="text-income"
-      />
-      <Stat
-        label="잔액"
-        value={summary && formatSignedWon(balance)}
-        valueClassName={balance < 0 ? "text-danger" : "text-fg"}
-      />
-    </dl>
+    // lg 이상: 지출·수입·잔액 오른쪽에 예산을 같은 줄로. 그 아래: 요약 밑에 1px 구분선과 한 줄.
+    <div className="shrink-0 border-b border-line lg:flex lg:items-end lg:justify-between lg:gap-6 lg:px-6 xl:gap-8 lg:py-4">
+      <dl className="grid grid-cols-3 gap-3 px-4 py-3 md:flex md:items-end md:gap-12 md:px-6 md:py-4 lg:shrink-0 lg:gap-6 lg:p-0 xl:gap-12">
+        <Stat
+          label="지출"
+          value={summary && formatWon(summary.expense)}
+          valueClassName="text-expense"
+        />
+        <Stat
+          label="수입"
+          value={summary && formatSignedWon(summary.income)}
+          valueClassName="text-income"
+        />
+        <Stat
+          label="잔액"
+          value={summary && formatSignedWon(balance)}
+          valueClassName={balance < 0 ? "text-danger" : "text-fg"}
+        />
+      </dl>
+      <MonthBudget month={month} today={today} spent={summary?.expense} />
+    </div>
   );
 }

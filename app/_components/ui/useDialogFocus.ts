@@ -1,0 +1,78 @@
+import { type RefObject, useEffect, useEffectEvent } from "react";
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * 모달(시트·드로어·다이얼로그) 공통 포커스 관리.
+ * 열릴 때: [data-autofocus] 또는 첫 포커스 요소로 이동, ESC로 닫기, Tab 순환, 배경 스크롤 잠금.
+ * 닫힐 때: 연 요소로 포커스 복귀(그 요소가 사라졌으면 생략).
+ * session이 바뀌면(같은 패널을 새 내용으로 다시 열면) 처음부터 다시 잡는다.
+ */
+export function useDialogFocus(
+  panelRef: RefObject<HTMLElement | null>,
+  isOpen: boolean,
+  onClose: () => void,
+  session?: unknown,
+) {
+  const close = useEffectEvent(onClose);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    const returnTo =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const first =
+      panel.querySelector<HTMLElement>("[data-autofocus]") ??
+      panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    first?.focus({ preventScroll: true });
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const focusable = [
+        ...panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      ].filter((element) => element.offsetParent !== null);
+      if (focusable.length === 0) return;
+
+      const firstElement = focusable[0];
+      const lastElement = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (
+        event.shiftKey &&
+        (active === firstElement || !panel.contains(active))
+      ) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (
+        !event.shiftKey &&
+        (active === lastElement || !panel.contains(active))
+      ) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    };
+
+    // 모바일은 페이지가 스크롤되므로 열린 동안 배경 스크롤을 막는다.
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      root.style.overflow = previousOverflow;
+      if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
+    };
+  }, [isOpen, session, panelRef]);
+}
