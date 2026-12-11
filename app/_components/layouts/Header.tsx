@@ -44,13 +44,13 @@ function MonthNavigation() {
     <div className="flex items-center gap-0.5 md:gap-1">
       <button
         type="button"
-        onClick={() => shiftMonth(-1, cycleStartDay)}
+        onClick={() => shiftMonth(-1)}
         aria-label="이전 달"
         className={iconButtonClassName}
       >
         <Chevron direction="left" />
       </button>
-      {/* 시작일이 1이 아니면 예산 월이 덮는 기간을 달 아래에 작게 붙인다. */}
+      {/* 시작일이 1이 아니면 이 달의 예산 기간(요약·예산 집계 범위)을 달 아래에 작게 붙인다. */}
       <div
         aria-live="polite"
         className="flex min-w-[5.75rem] flex-col items-center md:min-w-[6.75rem]"
@@ -67,7 +67,7 @@ function MonthNavigation() {
       </div>
       <button
         type="button"
-        onClick={() => shiftMonth(1, cycleStartDay)}
+        onClick={() => shiftMonth(1)}
         aria-label="다음 달"
         className={iconButtonClassName}
       >

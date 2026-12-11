@@ -7,7 +7,7 @@ import {
   useRangeTransactions,
 } from "../../_features/transactions/queries";
 import { selectDailyTotals } from "../../_features/transactions/selectors";
-import { buildPeriodGrid } from "../../_lib/date";
+import { buildMonthGrid, unionRange } from "../../_lib/date";
 import { useCalendarView } from "../../_stores";
 import TransactionDrawer from "../transactions/TransactionDrawer";
 import CategoryBreakdown from "./CategoryBreakdown";
@@ -40,24 +40,15 @@ function LoadError({
 }
 
 export default function HomeWorkspace() {
-  const {
-    viewMonth,
-    selectedDate,
-    today,
-    period,
-    cycleStartDay,
-    isCycleReady,
-  } = useCalendarView();
+  const { viewMonth, selectedDate, today, period, isCycleReady } =
+    useCalendarView();
   const settingsQuery = useBudgetSettings();
 
-  // 예산 월 기간을 덮는 주 그리드. 내역은 그리드 전체(기간 ∪ 앞뒤 칸)를 한 번에 받아
-  // 기간 밖 칸에도 금액을 보여 준다. 합계·예산·카테고리는 월 요약(기간 집계)을 쓴다.
-  const { from: periodFrom, to: periodTo } = period;
-  const grid = useMemo(
-    () => buildPeriodGrid({ from: periodFrom, to: periodTo }),
-    [periodFrom, periodTo],
-  );
-  const transactionsQuery = useRangeTransactions(grid, isCycleReady);
+  // 캘린더는 늘 달력의 달 그리드다. 합계·예산·카테고리는 그 달의 예산 기간(요약 응답)을 쓴다.
+  // 내역은 그리드 범위와 예산 기간을 합친 범위를 한 번에 받아 어느 쪽도 빠지지 않게 한다.
+  const grid = useMemo(() => buildMonthGrid(viewMonth), [viewMonth]);
+  const range = unionRange(grid, period);
+  const transactionsQuery = useRangeTransactions(range, isCycleReady);
   const summaryQuery = useMonthSummary(viewMonth, isCycleReady);
 
   const transactions = transactionsQuery.data;
@@ -110,7 +101,6 @@ export default function HomeWorkspace() {
           today={today}
           selectedDate={selectedDate}
           dailyTotals={dailyTotals}
-          showMonthStart={cycleStartDay > 1}
         />
       </main>
       <aside

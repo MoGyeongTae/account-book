@@ -67,18 +67,6 @@ export function resolveBudgetPeriod(
   };
 }
 
-/** 날짜(YYYY-MM-DD)가 속한 예산 월. 시작일 이후 날짜는 다음 달 예산 월이다. */
-export function budgetMonthOf(date: string, startDay: number) {
-  const [year, month, day] = date.split("-").map(Number);
-  if (startDay === 1 || day < startDay) return date.slice(0, 7);
-  const next = new Date(Date.UTC(year, month, 1));
-  return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}`;
-}
-
-export function isInPeriod(date: string, period: BudgetPeriod) {
-  return date >= period.from && date <= period.to;
-}
-
 /** 두 날짜 사이 날 수 (b - a) */
 export function diffDays(a: string, b: string) {
   return Math.round((parseUtcDate(b) - parseUtcDate(a)) / DAY_MS);
