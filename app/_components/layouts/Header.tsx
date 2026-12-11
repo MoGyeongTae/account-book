@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLogout, useMe } from "../../_features/auth/queries";
 import { useAccessToken } from "../../_features/auth/useAccessToken";
+import { formatPeriod } from "../../_features/budgets/period";
 import { isApiEnabled } from "../../_lib/apiClient";
 import { formatMonthLabel } from "../../_lib/date";
 import {
@@ -35,7 +36,7 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 }
 
 function MonthNavigation() {
-  const { viewMonth } = useCalendarView();
+  const { viewMonth, cycleStartDay, period } = useCalendarView();
   const shiftMonth = useAppStore((state) => state.shiftMonth);
   const goToday = useAppStore((state) => state.goToday);
 
@@ -43,21 +44,30 @@ function MonthNavigation() {
     <div className="flex items-center gap-0.5 md:gap-1">
       <button
         type="button"
-        onClick={() => shiftMonth(-1)}
+        onClick={() => shiftMonth(-1, cycleStartDay)}
         aria-label="이전 달"
         className={iconButtonClassName}
       >
         <Chevron direction="left" />
       </button>
-      <h1
+      {/* 시작일이 1이 아니면 예산 월이 덮는 기간을 달 아래에 작게 붙인다. */}
+      <div
         aria-live="polite"
-        className="min-w-[5.75rem] text-center text-[15px] font-semibold whitespace-nowrap tabular-nums md:min-w-[6.75rem]"
+        className="flex min-w-[5.75rem] flex-col items-center md:min-w-[6.75rem]"
       >
-        {formatMonthLabel(viewMonth)}
-      </h1>
+        <h1 className="text-[15px] leading-5 font-semibold whitespace-nowrap tabular-nums">
+          {formatMonthLabel(viewMonth)}
+        </h1>
+        {cycleStartDay > 1 && (
+          <p className="text-[11px] leading-3.5 whitespace-nowrap text-fg-muted tabular-nums">
+            <span className="sr-only">예산 기간 </span>
+            {formatPeriod(period)}
+          </p>
+        )}
+      </div>
       <button
         type="button"
-        onClick={() => shiftMonth(1)}
+        onClick={() => shiftMonth(1, cycleStartDay)}
         aria-label="다음 달"
         className={iconButtonClassName}
       >

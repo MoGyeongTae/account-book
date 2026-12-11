@@ -1,3 +1,5 @@
+import type { BudgetPeriod } from "./period";
+
 /**
  * 월 예산. 서버 GET/PUT /api/budgets 응답과 같은 모양이다.
  *
@@ -14,6 +16,16 @@ export type Budget = {
   isInherited: boolean;
   /** 적용 중인 기록의 달 (YYYY-MM). 예산이 없으면 null */
   sourceMonth: string | null;
+  /** GET /api/budgets에만 있다. PUT 응답에는 없다. */
+  cycleStartDay?: number;
+  /** 이 예산 월이 덮는 날짜 범위 (GET에만 있다) */
+  period?: BudgetPeriod;
+};
+
+/** GET/PUT /api/budgets/settings */
+export type BudgetSettings = {
+  /** 예산 시작일 1 ~ 28 */
+  cycleStartDay: number;
 };
 
 /** 서버 CHECK 제약과 같은 예산 범위 */

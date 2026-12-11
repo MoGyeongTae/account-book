@@ -2,6 +2,7 @@ import {
   type ExpenseCategory,
   expenseCategoryLabel,
 } from "../../_constants/categories";
+import type { BudgetPeriod } from "../budgets/period";
 import {
   type CategoryShare,
   selectDailyTotals,
@@ -18,7 +19,9 @@ import type { Transaction, TransactionInput, TransactionType } from "./types";
  *   - Transaction: { id, type: "income" | "expense", date: "YYYY-MM-DD", category, amount, memo }
  *     목록은 날짜 내림차순, 같은 날짜는 최근에 만든 것이 먼저다.
  *   - 월별 요약: { month, incomeTotal, expenseTotal, balance,
- *                 byCategory: [{ type, category, total }], byDate: [{ date, income, expense }] }
+ *                 byCategory: [{ type, category, total }], byDate: [{ date, income, expense }],
+ *                 cycleStartDay, period: { from, to } }
+ *     합계는 예산 시작일로 정한 예산 월 기간(period)으로 집계한다.
  * 프론트
  *   - 목록은 날짜 오름차순, 같은 날짜는 먼저 만든 것이 위(목업과 같은 순서).
  *   - 요약은 MonthSummaryModel(income/expense/balance, 카테고리 label/amount/ratio, 날짜별 합계).
@@ -40,6 +43,8 @@ export type ServerMonthlySummary = {
   balance: number;
   byCategory: { type: TransactionType; category: string; total: number }[];
   byDate: { date: string; income: number; expense: number }[];
+  cycleStartDay: number;
+  period: BudgetPeriod;
 };
 
 /** 화면이 쓰는 월간 요약 모델. 목업과 실서버가 같은 모양을 낸다. */
@@ -51,6 +56,9 @@ export type MonthSummaryModel = {
   expenseByCategory: CategoryShare[];
   /** YYYY-MM-DD → 그날의 수입/지출 합계. 내역이 있는 날만 들어 있다. */
   dailyTotals: Record<string, Totals>;
+  /** 집계에 쓴 예산 시작일과 기간(양 끝 포함) */
+  cycleStartDay: number;
+  period: BudgetPeriod;
 };
 
 export function toTransaction(raw: ServerTransaction): Transaction {
@@ -110,16 +118,25 @@ export function toMonthSummary(raw: ServerMonthlySummary): MonthSummaryModel {
     balance: Number(raw.balance),
     expenseByCategory,
     dailyTotals,
+    cycleStartDay: raw.cycleStartDay,
+    period: {
+      from: raw.period.from.slice(0, 10),
+      to: raw.period.to.slice(0, 10),
+    },
   };
 }
 
-/** 목업 모드: 거래 목록에서 같은 모델을 계산한다. */
+/** 목업 모드: 기간 안의 거래 목록에서 같은 모델을 계산한다. */
 export function summarizeTransactions(
   transactions: Transaction[],
+  cycleStartDay: number,
+  period: BudgetPeriod,
 ): MonthSummaryModel {
   return {
     ...selectMonthSummary(transactions),
     expenseByCategory: selectExpenseByCategory(transactions),
     dailyTotals: Object.fromEntries(selectDailyTotals(transactions)),
+    cycleStartDay,
+    period,
   };
 }

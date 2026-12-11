@@ -50,14 +50,27 @@ export type CalendarDay = {
   date: string;
   day: number;
   weekday: number;
-  inMonth: boolean;
+  /** 예산 월 기간 안의 날인지 */
+  inPeriod: boolean;
 };
 
-/** 일요일 시작 월간 그리드. 필요한 주 수만큼만 만든다. */
-export function buildMonthGrid(month: string): CalendarDay[][] {
-  const first = dayjs(`${month}-01`);
-  const start = first.startOf("week");
-  const end = first.endOf("month").endOf("week");
+export type CalendarGrid = {
+  weeks: CalendarDay[][];
+  /** 그리드 첫 칸(일요일) ~ 마지막 칸(토요일) */
+  from: string;
+  to: string;
+};
+
+/**
+ * 일요일 시작 그리드. 예산 월 기간(from ~ to, 양 끝 포함)을 모두 덮는 주만 만든다.
+ * 시작일이 1이면 기간이 그 달 1일 ~ 말일이라 일반 월간 달력과 같다.
+ */
+export function buildPeriodGrid(period: {
+  from: string;
+  to: string;
+}): CalendarGrid {
+  const start = dayjs(period.from).startOf("week");
+  const end = dayjs(period.to).endOf("week");
   const weeks: CalendarDay[][] = [];
 
   for (
@@ -65,16 +78,21 @@ export function buildMonthGrid(month: string): CalendarDay[][] {
     !cursor.isAfter(end, "day");
     cursor = cursor.add(1, "day")
   ) {
+    const date = cursor.format("YYYY-MM-DD");
     if (cursor.day() === 0) weeks.push([]);
     weeks[weeks.length - 1].push({
-      date: cursor.format("YYYY-MM-DD"),
+      date,
       day: cursor.date(),
       weekday: cursor.day(),
-      inMonth: cursor.month() === first.month(),
+      inPeriod: date >= period.from && date <= period.to,
     });
   }
 
-  return weeks;
+  return {
+    weeks,
+    from: start.format("YYYY-MM-DD"),
+    to: end.format("YYYY-MM-DD"),
+  };
 }
 
 export const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];

@@ -3,8 +3,8 @@
  *
  * 정의
  *   - 사용률(usage)    = 지출 / 예산. 1을 넘으면 초과.
- *   - 경과율(elapsed)  = 오늘까지 지난 날 수 / 그 달의 날 수. 오늘을 포함한다(1일 = 1/31).
- *                        지난 달은 1, 다음 달 이후는 0.
+ *   - 경과율(elapsed)  = (오늘 - 기간 시작 + 1) / 기간의 날 수. 오늘을 포함한다(첫날 = 1/31).
+ *                        기간은 예산 월 기간(period.ts). 지난 기간은 1, 다음 기간 이후는 0.
  *   - 이번 달 상태
  *       초과(over)  지출 > 예산
  *       빠름(fast)  사용률 > 경과율  (지금 속도면 월말 전에 예산을 다 쓴다)
@@ -13,29 +13,27 @@
  *   - 다음 달 이후: 상태 없음
  */
 
+import { type BudgetPeriod, diffDays, periodLength } from "./period";
+
 export type MonthTiming = "past" | "current" | "future";
 export type BudgetStatus = "ok" | "fast" | "over" | "achieved";
 
-/** month(YYYY-MM)가 today(YYYY-MM-DD) 기준으로 지난 달인지, 이번 달인지, 다음 달 이후인지 */
-export function getMonthTiming(month: string, today: string): MonthTiming {
-  const current = today.slice(0, 7);
-  if (month < current) return "past";
-  if (month > current) return "future";
+/** 예산 월 기간이 today(YYYY-MM-DD) 기준으로 지났는지, 진행 중인지, 아직 오지 않았는지 */
+export function getMonthTiming(
+  period: BudgetPeriod,
+  today: string,
+): MonthTiming {
+  if (period.to < today) return "past";
+  if (period.from > today) return "future";
   return "current";
 }
 
-/** YYYY-MM의 날 수 */
-export function daysInMonth(month: string) {
-  const [year, monthIndex] = month.split("-").map(Number);
-  return new Date(Date.UTC(year, monthIndex, 0)).getUTCDate();
-}
-
-/** 그 달의 경과율 (0 ~ 1) */
-export function elapsedRatio(month: string, today: string) {
-  const timing = getMonthTiming(month, today);
+/** 기간의 경과율 (0 ~ 1) */
+export function elapsedRatio(period: BudgetPeriod, today: string) {
+  const timing = getMonthTiming(period, today);
   if (timing === "past") return 1;
   if (timing === "future") return 0;
-  return Number(today.slice(8, 10)) / daysInMonth(month);
+  return (diffDays(period.from, today) + 1) / periodLength(period);
 }
 
 /** 사용률. 예산이 0 이하면 0 */
@@ -75,17 +73,17 @@ export type BudgetProgress = {
 export function evaluateBudget({
   spent,
   budget,
-  month,
+  period,
   today,
 }: {
   spent: number;
   budget: number;
-  month: string;
+  period: BudgetPeriod;
   today: string;
 }): BudgetProgress {
-  const timing = getMonthTiming(month, today);
+  const timing = getMonthTiming(period, today);
   const usage = usageRatio(spent, budget);
-  const elapsed = elapsedRatio(month, today);
+  const elapsed = elapsedRatio(period, today);
   return {
     timing,
     usage,

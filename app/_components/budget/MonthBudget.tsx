@@ -6,6 +6,7 @@ import {
   type BudgetStatus,
   evaluateBudget,
 } from "../../_features/budgets/pace";
+import type { BudgetPeriod } from "../../_features/budgets/period";
 import { useMonthBudget } from "../../_features/budgets/queries";
 import type { Budget } from "../../_features/budgets/types";
 import { formatMonthShort } from "../../_lib/date";
@@ -62,7 +63,7 @@ function Dot() {
   );
 }
 
-/** 사용률 막대. 이번 달은 오늘 경과율 자리에 1px 눈금을 그린다. */
+/** 사용률 막대. 진행 중인 기간은 오늘 경과율 자리에 1px 눈금을 그린다. */
 function ProgressBar({ progress }: { progress: BudgetProgress }) {
   const fill = progress.status ? BAR_FILL_CLASS[progress.status] : "bg-stack-1";
   return (
@@ -173,11 +174,14 @@ function BudgetSummary({
 export default function MonthBudget({
   month,
   today,
+  period,
   spent,
 }: {
   month: string;
   today: string;
-  /** 그 달 지출 합계. undefined면 불러오는 중 */
+  /** 예산 월 기간. 경과율과 지난/이번/다음 판단에 쓴다. */
+  period: BudgetPeriod;
+  /** 그 기간 지출 합계. undefined면 불러오는 중 */
   spent: number | undefined;
 }) {
   const budgetQuery = useMonthBudget(month);
@@ -237,7 +241,7 @@ export default function MonthBudget({
     const progress =
       spent === undefined
         ? null
-        : evaluateBudget({ spent, budget: budget.amount, month, today });
+        : evaluateBudget({ spent, budget: budget.amount, period, today });
     content = (
       <button
         type="button"
