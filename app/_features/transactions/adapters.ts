@@ -16,7 +16,9 @@ import type { Transaction, TransactionInput, TransactionType } from "./types";
  * 서버 응답 ↔ 프론트 UI 모델 어댑터. 서버와 화면 사이의 차이는 이 파일에서만 맞춘다.
  *
  * 서버(account-book-server)
- *   - Transaction: { id, type: "income" | "expense", date: "YYYY-MM-DD", category, amount, memo }
+ *   - Transaction: { id, type: "income" | "expense", date: "YYYY-MM-DD", category, amount, memo,
+ *                    isRecurring, recurringRuleId, recurringMonth, isUpcoming }
+ *     반복 규칙의 예정 항목은 id가 "recurring:<ruleId>:<YYYY-MM>"이고 DB에 없다.
  *     목록은 날짜 내림차순, 같은 날짜는 최근에 만든 것이 먼저다.
  *   - 월별 요약: { month, incomeTotal, expenseTotal, balance,
  *                 byCategory: [{ type, category, total }], byDate: [{ date, income, expense }],
@@ -34,6 +36,12 @@ export type ServerTransaction = {
   category: string;
   amount: number;
   memo: string | null;
+  /** 반복 규칙에서 온 항목(예정 항목, 저장된 발생분) */
+  isRecurring?: boolean;
+  recurringRuleId?: string | null;
+  recurringMonth?: string | null;
+  /** 오늘 이후의 예정 항목 */
+  isUpcoming?: boolean;
 };
 
 export type ServerMonthlySummary = {
@@ -69,6 +77,10 @@ export function toTransaction(raw: ServerTransaction): Transaction {
     category: raw.category,
     amount: Number(raw.amount),
     memo: raw.memo ?? "",
+    // 규칙을 지워 일반 내역이 된 발생분은 isRecurring이 false이고 ruleId가 null이다.
+    recurringRuleId: raw.isRecurring ? (raw.recurringRuleId ?? null) : null,
+    recurringMonth: raw.isRecurring ? (raw.recurringMonth ?? null) : null,
+    isUpcoming: raw.isUpcoming ?? false,
   } as Transaction;
 }
 

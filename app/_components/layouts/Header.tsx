@@ -10,6 +10,7 @@ import { formatMonthLabel } from "../../_lib/date";
 import {
   useAppStore,
   useCalendarView,
+  useRecurringDrawer,
   useTransactionDrawer,
 } from "../../_stores";
 import ThemeToggle from "../theme/ThemeToggle";
@@ -112,6 +113,24 @@ function LoginLink() {
   );
 }
 
+/** 정기 내역(반복 규칙) 관리 시트를 연다. 실연동 모드에서는 로그인했을 때만 보인다. */
+function RecurringButton() {
+  const token = useAccessToken();
+  const open = useRecurringDrawer((state) => state.open);
+  if (isApiEnabled && !token) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={open}
+      aria-haspopup="dialog"
+      className={textButtonClassName}
+    >
+      정기 내역
+    </button>
+  );
+}
+
 /**
  * 실연동 모드의 계정 영역: 로그인했으면 이메일과 로그아웃, 아니면 로그인 링크.
  * 이메일은 좁은 화면에서 말줄임으로 줄여 헤더가 넘치지 않게 한다.
@@ -177,6 +196,7 @@ export default function Header() {
           )}
         </div>
         <div className="-mr-1.5 flex min-w-0 items-center gap-1 md:mr-0 md:gap-2">
+          {isHome && <RecurringButton />}
           {isApiEnabled ? (
             <AccountArea isLogin={isLogin} />
           ) : (

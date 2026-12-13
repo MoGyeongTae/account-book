@@ -8,6 +8,7 @@ import { RequireAuth } from "./_components/auth/AuthGate";
 import HomeWorkspace from "./_components/home/HomeWorkspace";
 import { getMockCycleStartDay } from "./_features/budgets/mockSettings";
 import { resolveBudgetPeriod } from "./_features/budgets/period";
+import { DEFAULT_RECURRING_FILTERS } from "./_features/recurring/filters";
 import {
   budgetSettingsQuery,
   monthBudgetQuery,
@@ -38,7 +39,10 @@ export default async function Home() {
     await Promise.all([
       queryClient.prefetchQuery(budgetSettingsQuery()),
       queryClient.prefetchQuery(rangeTransactionsQuery(range.from, range.to)),
-      queryClient.prefetchQuery(monthSummaryQuery(month)),
+      // '고정 지출/수입 포함' 기본값(켬). 끈 사용자는 하이드레이션 뒤 클라이언트에서 다시 받는다.
+      queryClient.prefetchQuery(
+        monthSummaryQuery(month, DEFAULT_RECURRING_FILTERS),
+      ),
       queryClient.prefetchQuery(monthBudgetQuery(month)),
     ]);
   }

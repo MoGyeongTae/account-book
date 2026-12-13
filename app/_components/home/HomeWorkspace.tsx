@@ -2,6 +2,8 @@
 
 import { useMemo } from "react";
 import { useBudgetSettings } from "../../_features/budgets/queries";
+import { isExcludedByFilters } from "../../_features/recurring/filters";
+import { useRecurringFilters } from "../../_features/recurring/useRecurringFilters";
 import {
   useMonthSummary,
   useRangeTransactions,
@@ -9,6 +11,7 @@ import {
 import { selectDailyTotals } from "../../_features/transactions/selectors";
 import { buildMonthGrid, unionRange } from "../../_lib/date";
 import { useCalendarView } from "../../_stores";
+import RecurringDrawer from "../recurring/RecurringDrawer";
 import TransactionDrawer from "../transactions/TransactionDrawer";
 import CategoryBreakdown from "./CategoryBreakdown";
 import DayInspector from "./DayInspector";
@@ -43,20 +46,43 @@ export default function HomeWorkspace() {
   const { viewMonth, selectedDate, today, period, isCycleReady } =
     useCalendarView();
   const settingsQuery = useBudgetSettings();
+  const { includeRecurringExpense, includeRecurringIncome } =
+    useRecurringFilters();
 
   // 캘린더는 늘 달력의 달 그리드다. 합계·예산·카테고리는 그 달의 예산 기간(요약 응답)을 쓴다.
   // 내역은 그리드 범위와 예산 기간을 합친 범위를 한 번에 받아 어느 쪽도 빠지지 않게 한다.
   const grid = useMemo(() => buildMonthGrid(viewMonth), [viewMonth]);
   const range = unionRange(grid, period);
   const transactionsQuery = useRangeTransactions(range, isCycleReady);
-  const summaryQuery = useMonthSummary(viewMonth, isCycleReady);
+  const summaryQuery = useMonthSummary(
+    viewMonth,
+    { includeRecurringExpense, includeRecurringIncome },
+    isCycleReady,
+  );
 
   const transactions = transactionsQuery.data;
   const summary = summaryQuery.data;
-  const dailyTotals = useMemo(
-    () => transactions && Object.fromEntries(selectDailyTotals(transactions)),
-    [transactions],
-  );
+  // 목록은 늘 모든 항목을 받는다. '고정 지출/수입 포함'을 끄면 그 유형의 정기 항목은 캘린더 합계에서 빼고
+  // 따로 모아 흐리게 보여 준다. 요약·예산·카테고리는 includeRecurring*=false 요약을 쓴다.
+  const { dailyTotals, excludedTotals } = useMemo(() => {
+    if (!transactions)
+      return { dailyTotals: undefined, excludedTotals: undefined };
+    const filters = { includeRecurringExpense, includeRecurringIncome };
+    const excluded = transactions.filter((item) =>
+      isExcludedByFilters(item, filters),
+    );
+    return {
+      dailyTotals: Object.fromEntries(
+        selectDailyTotals(
+          transactions.filter((item) => !isExcludedByFilters(item, filters)),
+        ),
+      ),
+      excludedTotals:
+        excluded.length > 0
+          ? Object.fromEntries(selectDailyTotals(excluded))
+          : undefined,
+    };
+  }, [transactions, includeRecurringExpense, includeRecurringIncome]);
   const isFetching =
     settingsQuery.isFetching ||
     transactionsQuery.isFetching ||
@@ -101,16 +127,22 @@ export default function HomeWorkspace() {
           today={today}
           selectedDate={selectedDate}
           dailyTotals={dailyTotals}
+          excludedTotals={excludedTotals}
         />
       </main>
       <aside
         aria-label="선택한 날짜와 카테고리"
         className="flex min-h-0 flex-col border-t border-line lg:border-t-0"
       >
-        <DayInspector date={selectedDate} transactions={transactions} />
+        <DayInspector
+          date={selectedDate}
+          transactions={transactions}
+          filters={{ includeRecurringExpense, includeRecurringIncome }}
+        />
         <CategoryBreakdown month={viewMonth} summary={summary} />
       </aside>
       <TransactionDrawer />
+      <RecurringDrawer />
     </div>
   );
 }

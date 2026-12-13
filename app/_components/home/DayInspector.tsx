@@ -1,6 +1,13 @@
 "use client";
 
-import type { Transaction } from "../../_features/transactions/types";
+import {
+  isExcludedByFilters,
+  type RecurringFilters,
+} from "../../_features/recurring/filters";
+import {
+  getOccurrence,
+  type Transaction,
+} from "../../_features/transactions/types";
 import {
   getCategoryLabel,
   isLargeExpense,
@@ -11,17 +18,31 @@ import { formatDayTitle } from "../../_lib/date";
 import { formatWon } from "../../_lib/format";
 import { useTransactionDrawer } from "../../_stores";
 
+/** 정기 내역이면 조용한 보조 라벨. 아직 오지 않은 예정 항목은 '예정'. */
+function recurringLabel(transaction: Transaction) {
+  if (transaction.isUpcoming) return "예정";
+  if (getOccurrence(transaction)) return "정기";
+  return null;
+}
+
 export default function DayInspector({
   date,
   transactions,
+  filters,
 }: {
   date: string;
   /** undefined면 불러오는 중 */
   transactions: Transaction[] | undefined;
+  /** 끈 유형의 정기 항목은 흐리게 '합계 제외'로 보이고 그날 합계에서 빠진다. */
+  filters: RecurringFilters;
 }) {
   const isLoading = transactions === undefined;
   const dayTransactions = selectDayTransactions(transactions ?? [], date);
-  const { income, expense } = sumTotals(dayTransactions);
+  const { income, expense } = sumTotals(
+    dayTransactions.filter(
+      (transaction) => !isExcludedByFilters(transaction, filters),
+    ),
+  );
   const openCreate = useTransactionDrawer((state) => state.openCreate);
   const openEdit = useTransactionDrawer((state) => state.openEdit);
 
@@ -66,6 +87,8 @@ export default function DayInspector({
           <ul className="border-t border-line-subtle">
             {dayTransactions.map((transaction) => {
               const isIncome = transaction.type === "income";
+              const label = recurringLabel(transaction);
+              const isDimmed = isExcludedByFilters(transaction, filters);
               const amountClassName = isIncome
                 ? "text-income"
                 : isLargeExpense(transaction.amount)
@@ -80,18 +103,24 @@ export default function DayInspector({
                   <button
                     type="button"
                     onClick={() => openEdit(transaction)}
-                    aria-label={`${transaction.memo || getCategoryLabel(transaction)} ${isIncome ? "수입" : "지출"} ${formatWon(transaction.amount)} 수정`}
+                    aria-label={`${transaction.memo || getCategoryLabel(transaction)} ${label ? `${label} ` : ""}${isIncome ? "수입" : "지출"} ${formatWon(transaction.amount)}${isDimmed ? ", 합계 제외" : ""} 수정`}
                     className="group -mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-md px-2 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg"
                   >
-                    <div className="min-w-0">
+                    <div
+                      className={`min-w-0 transition-opacity duration-[180ms] motion-reduce:transition-none ${isDimmed ? "opacity-55" : ""}`}
+                    >
                       <p className="truncate text-sm text-fg">
                         {transaction.memo || getCategoryLabel(transaction)}
                       </p>
                       <p className="mt-0.5 text-[12px] text-fg-muted">
                         {getCategoryLabel(transaction)}
+                        {label && <> · {label}</>}
+                        {isDimmed && <> · 합계 제외</>}
                       </p>
                     </div>
-                    <span className="flex shrink-0 items-center gap-1.5">
+                    <span
+                      className={`flex shrink-0 items-center gap-1.5 transition-opacity duration-[180ms] motion-reduce:transition-none ${isDimmed ? "opacity-55" : ""}`}
+                    >
                       <span
                         className={`text-sm font-medium tabular-nums ${amountClassName}`}
                       >
