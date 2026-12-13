@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  isExcludedByFilters,
+  type RecurringFilters,
+} from "../../_features/recurring/filters";
+import {
   getOccurrence,
   type Transaction,
 } from "../../_features/transactions/types";
@@ -24,20 +28,20 @@ function recurringLabel(transaction: Transaction) {
 export default function DayInspector({
   date,
   transactions,
-  includeUpcoming,
+  filters,
 }: {
   date: string;
   /** undefined면 불러오는 중 */
   transactions: Transaction[] | undefined;
-  /** false면 예정 항목은 흐리게 보이고 그날 합계에서 빠진다. */
-  includeUpcoming: boolean;
+  /** 끈 유형의 정기 항목은 흐리게 '합계 제외'로 보이고 그날 합계에서 빠진다. */
+  filters: RecurringFilters;
 }) {
   const isLoading = transactions === undefined;
   const dayTransactions = selectDayTransactions(transactions ?? [], date);
   const { income, expense } = sumTotals(
-    includeUpcoming
-      ? dayTransactions
-      : dayTransactions.filter((transaction) => !transaction.isUpcoming),
+    dayTransactions.filter(
+      (transaction) => !isExcludedByFilters(transaction, filters),
+    ),
   );
   const openCreate = useTransactionDrawer((state) => state.openCreate);
   const openEdit = useTransactionDrawer((state) => state.openEdit);
@@ -84,7 +88,7 @@ export default function DayInspector({
             {dayTransactions.map((transaction) => {
               const isIncome = transaction.type === "income";
               const label = recurringLabel(transaction);
-              const isDimmed = !includeUpcoming && transaction.isUpcoming;
+              const isDimmed = isExcludedByFilters(transaction, filters);
               const amountClassName = isIncome
                 ? "text-income"
                 : isLargeExpense(transaction.amount)
@@ -111,6 +115,7 @@ export default function DayInspector({
                       <p className="mt-0.5 text-[12px] text-fg-muted">
                         {getCategoryLabel(transaction)}
                         {label && <> · {label}</>}
+                        {isDimmed && <> · 합계 제외</>}
                       </p>
                     </div>
                     <span

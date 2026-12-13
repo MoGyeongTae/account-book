@@ -12,6 +12,7 @@ import {
   removeTransaction,
   updateTransaction,
 } from "./api";
+import type { RecurringFilters } from "../recurring/filters";
 import type { TransactionInput } from "./types";
 
 /**
@@ -22,13 +23,21 @@ export const transactionKeys = {
   all: ["transactions"] as const,
   range: (from: string, to: string) =>
     [...transactionKeys.all, "range", from, to] as const,
-  summary: (month: string, includeUpcoming: boolean) =>
-    [...transactionKeys.all, "summary", month, { includeUpcoming }] as const,
+  summary: (month: string, filters: RecurringFilters) =>
+    [
+      ...transactionKeys.all,
+      "summary",
+      month,
+      {
+        includeRecurringExpense: filters.includeRecurringExpense,
+        includeRecurringIncome: filters.includeRecurringIncome,
+      },
+    ] as const,
 };
 
 /**
  * from ~ to(양 끝 포함) 거래 목록. 캘린더 그리드와 예산 기간을 함께 덮는 범위를 받는다.
- * 반복 규칙 예정 항목은 늘 함께 받는다. '예정 포함'을 끄면 화면이 isUpcoming으로 흐리게 그리고 합계에서 뺀다.
+ * 반복 규칙 항목(예정 포함)은 늘 함께 받는다. '고정 지출/수입 포함'을 끄면 화면이 그 항목을 흐리게 그리고 합계에서 뺀다.
  */
 export function rangeTransactionsQuery(from: string, to: string) {
   return queryOptions({
@@ -37,11 +46,11 @@ export function rangeTransactionsQuery(from: string, to: string) {
   });
 }
 
-/** includeUpcoming이 false면 오늘 이후의 예정 항목을 뺀 합계(요약·예산·카테고리) */
-export function monthSummaryQuery(month: string, includeUpcoming: boolean) {
+/** 고정 지출/수입 포함 설정을 반영한 합계(요약·예산·카테고리) */
+export function monthSummaryQuery(month: string, filters: RecurringFilters) {
   return queryOptions({
-    queryKey: transactionKeys.summary(month, includeUpcoming),
-    queryFn: () => fetchMonthSummary(month, includeUpcoming),
+    queryKey: transactionKeys.summary(month, filters),
+    queryFn: () => fetchMonthSummary(month, filters),
   });
 }
 
@@ -58,11 +67,11 @@ export function useRangeTransactions(
 
 export function useMonthSummary(
   month: string,
-  includeUpcoming: boolean,
+  filters: RecurringFilters,
   enabled = true,
 ) {
   return useQuery({
-    ...monthSummaryQuery(month, includeUpcoming),
+    ...monthSummaryQuery(month, filters),
     enabled,
     placeholderData: keepPreviousData,
   });

@@ -3,6 +3,10 @@ import { getToday } from "../../_lib/date";
 import { getMockCycleStartDay } from "../budgets/mockSettings";
 import { resolveBudgetPeriod } from "../budgets/period";
 import {
+  isExcludedByFilters,
+  type RecurringFilters,
+} from "../recurring/filters";
+import {
   addMockSkip,
   getMockRules,
   getMockSkips,
@@ -36,14 +40,16 @@ import type { Transaction, TransactionInput } from "./types";
  * 호출부(queries.ts)는 어느 쪽인지 모른다.
  *
  *   fetchTransactionsInRange GET   /transactions?from=YYYY-MM-DD&to=YYYY-MM-DD (양 끝 포함)
- *   fetchMonthSummary       GET    /summary/monthly?month=YYYY-MM[&includeUpcoming=false]
+ *   fetchMonthSummary       GET    /summary/monthly?month=YYYY-MM
+ *                                  [&includeRecurringExpense=false][&includeRecurringIncome=false]
  *   createTransaction       POST   /transactions
  *   updateTransaction       PATCH  /transactions/:id
  *   removeTransaction       DELETE /transactions/:id
  *
  * 목록과 요약에는 반복 규칙의 예정 항목(isRecurring, isUpcoming)이 함께 온다.
- * 목록은 늘 예정 항목까지 받아(includeUpcoming 기본 true) 화면이 isUpcoming으로 흐리게 그리고,
- * 요약만 '예정 포함'을 끄면 includeUpcoming=false로 받는다.
+ * 목록은 늘 모든 항목(예정·고정 포함)을 받아 화면이 합계에서 뺄 항목을 흐리게 그리고,
+ * 요약만 '고정 지출/수입 포함'을 끄면 includeRecurringExpense/Income=false로 받는다.
+ * includeUpcoming은 쓰지 않는다(서버 기본 true).
  */
 
 // ── 목업 저장소 ──
@@ -51,8 +57,11 @@ function byDate(a: Transaction, b: Transaction) {
   return a.date.localeCompare(b.date);
 }
 
-/** 저장한 내역 + 반복 규칙 예정 항목. 서버와 같이 저장·건너뛴 달은 예정 항목을 만들지 않는다. */
-function mockRange(from: string, to: string, includeUpcoming = true) {
+/**
+ * 저장한 내역 + 반복 규칙 예정 항목. 서버와 같이 저장·건너뛴 달은 예정 항목을 만들지 않는다.
+ * filters가 있으면 서버와 같이 그 유형의 반복 항목(예정·저장된 발생분)을 날짜와 관계없이 뺀다.
+ */
+function mockRange(from: string, to: string, filters?: RecurringFilters) {
   const store = getMockTransactions();
   const excluded = new Set(getMockSkips());
   for (const transaction of store) {
@@ -66,14 +75,18 @@ function mockRange(from: string, to: string, includeUpcoming = true) {
     getMockRules(),
     { from, to, today: getToday() },
     excluded,
-  ).filter((occurrence) => includeUpcoming || !occurrence.isUpcoming);
+  );
 
   return [
     ...store.filter(
       (transaction) => transaction.date >= from && transaction.date <= to,
     ),
     ...projected,
-  ].sort(byDate);
+  ]
+    .filter(
+      (transaction) => !filters || !isExcludedByFilters(transaction, filters),
+    )
+    .sort(byDate);
 }
 
 function assertSaved(id: string, action: string) {
@@ -91,12 +104,12 @@ const mockRepository = {
   async fetchTransactionsInRange(from: string, to: string) {
     return mockRange(from, to);
   },
-  async fetchMonthSummary(month: string, includeUpcoming: boolean) {
+  async fetchMonthSummary(month: string, filters: RecurringFilters) {
     // 서버와 같이, 저장된 예산 시작일로 정한 기간을 집계한다.
     const cycleStartDay = getMockCycleStartDay();
     const period = resolveBudgetPeriod(month, cycleStartDay);
     return summarizeTransactions(
-      mockRange(period.from, period.to, includeUpcoming),
+      mockRange(period.from, period.to, filters),
       cycleStartDay,
       period,
     );
@@ -153,9 +166,12 @@ const apiRepository = {
     );
     return toTransactions(rows);
   },
-  async fetchMonthSummary(month: string, includeUpcoming: boolean) {
+  async fetchMonthSummary(month: string, filters: RecurringFilters) {
     const params = new URLSearchParams({ month });
-    if (!includeUpcoming) params.set("includeUpcoming", "false");
+    if (!filters.includeRecurringExpense)
+      params.set("includeRecurringExpense", "false");
+    if (!filters.includeRecurringIncome)
+      params.set("includeRecurringIncome", "false");
     const summary = await apiRequest<ServerMonthlySummary>(
       `/summary/monthly?${params.toString()}`,
       { auth: true },
@@ -194,12 +210,12 @@ export function fetchTransactionsInRange(
   return repository.fetchTransactionsInRange(from, to);
 }
 
-/** includeUpcoming이 false면 오늘 이후의 반복 규칙 예정 항목을 합계에서 뺀다. */
+/** filters가 false인 유형의 반복 항목(날짜 무관)을 합계에서 뺀 요약 */
 export function fetchMonthSummary(
   month: string,
-  includeUpcoming: boolean,
+  filters: RecurringFilters,
 ): Promise<MonthSummaryModel> {
-  return repository.fetchMonthSummary(month, includeUpcoming);
+  return repository.fetchMonthSummary(month, filters);
 }
 
 export function createTransaction(
