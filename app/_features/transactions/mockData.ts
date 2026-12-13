@@ -20,9 +20,63 @@ type Row =
       memo: string,
     ];
 
-// 2026년 11월 ~ 2027년 1월 초 목업. NestJS API가 붙으면 api.ts에서 교체된다.
+// 2026년 6월 ~ 2027년 1월 초 목업. NestJS API가 붙으면 api.ts에서 교체된다.
+// 6 ~ 10월은 통계 화면(최근 6개월 추이)용으로 달마다 굵직한 항목만 둔 표본이다.
 // prettier-ignore
 const rows: Row[] = [
+  // 2026-06
+  ["2026-06-02", "expense", E.TRANSPORT, 50000, "교통카드 충전"],
+  ["2026-06-03", "expense", E.SUBSCRIPTION, 17000, "넷플릭스"],
+  ["2026-06-07", "expense", E.FOOD, 268000, "6월 식비"],
+  ["2026-06-12", "expense", E.SHOPPING, 154000, "여름 옷"],
+  ["2026-06-18", "expense", E.MEDICAL, 22000, "피부과"],
+  ["2026-06-25", "income", I.SALARY, 3400000, "6월 급여"],
+  ["2026-06-27", "expense", E.FOOD, 186000, "주말 외식·장보기"],
+
+  // 2026-07
+  ["2026-07-01", "expense", E.TRANSPORT, 50000, "교통카드 충전"],
+  ["2026-07-03", "expense", E.SUBSCRIPTION, 17000, "넷플릭스"],
+  ["2026-07-08", "expense", E.SUBSCRIPTION, 14900, "유튜브 프리미엄"],
+  ["2026-07-09", "expense", E.FOOD, 312000, "7월 식비"],
+  ["2026-07-14", "expense", E.SHOPPING, 98000, "선풍기"],
+  ["2026-07-15", "income", I.INTEREST, 16800, "적금 이자"],
+  ["2026-07-20", "expense", E.MEDICAL, 35000, "치과 검진"],
+  ["2026-07-25", "income", I.SALARY, 3400000, "7월 급여"],
+  ["2026-07-28", "expense", E.FOOD, 214000, "장보기·외식"],
+
+  // 2026-08
+  ["2026-08-01", "expense", E.TRANSPORT, 50000, "교통카드 충전"],
+  ["2026-08-03", "expense", E.SUBSCRIPTION, 17000, "넷플릭스"],
+  ["2026-08-05", "expense", E.TRANSPORT, 286000, "여름휴가 항공권"],
+  ["2026-08-06", "expense", E.SHOPPING, 420000, "휴가 숙소"],
+  ["2026-08-08", "expense", E.SUBSCRIPTION, 14900, "유튜브 프리미엄"],
+  ["2026-08-10", "expense", E.FOOD, 465000, "8월 식비(휴가 포함)"],
+  ["2026-08-15", "income", I.INTEREST, 17100, "적금 이자"],
+  ["2026-08-19", "income", I.SIDE_INCOME, 120000, "프리랜서 번역"],
+  ["2026-08-25", "income", I.SALARY, 3400000, "8월 급여"],
+  ["2026-08-29", "expense", E.MEDICAL, 18000, "약국"],
+
+  // 2026-09
+  ["2026-09-01", "expense", E.TRANSPORT, 50000, "교통카드 충전"],
+  ["2026-09-03", "expense", E.SUBSCRIPTION, 17000, "넷플릭스"],
+  ["2026-09-08", "expense", E.SUBSCRIPTION, 14900, "유튜브 프리미엄"],
+  ["2026-09-11", "expense", E.FOOD, 356000, "9월 식비"],
+  ["2026-09-16", "expense", E.SHOPPING, 162000, "추석 선물"],
+  ["2026-09-25", "income", I.SALARY, 3450000, "9월 급여"],
+  ["2026-09-26", "income", I.ALLOWANCE, 200000, "추석 용돈"],
+  ["2026-09-27", "expense", E.TRANSPORT, 78000, "추석 귀성 KTX"],
+
+  // 2026-10
+  ["2026-10-01", "expense", E.TRANSPORT, 50000, "교통카드 충전"],
+  ["2026-10-03", "expense", E.SUBSCRIPTION, 17000, "넷플릭스"],
+  ["2026-10-08", "expense", E.SUBSCRIPTION, 14900, "유튜브 프리미엄"],
+  ["2026-10-10", "expense", E.FOOD, 412000, "10월 식비"],
+  ["2026-10-15", "income", I.INTEREST, 17500, "적금 이자"],
+  ["2026-10-17", "expense", E.SHOPPING, 1050000, "노트북"],
+  ["2026-10-22", "expense", E.MEDICAL, 64000, "독감 예방접종·진료"],
+  ["2026-10-25", "income", I.SALARY, 3450000, "10월 급여"],
+  ["2026-10-30", "expense", E.FOOD, 238000, "가족 모임 외식"],
+
   // 2026-11
   ["2026-11-02", "expense", E.TRANSPORT, 50000, "교통카드 충전"],
   ["2026-11-03", "expense", E.SUBSCRIPTION, 17000, "넷플릭스"],

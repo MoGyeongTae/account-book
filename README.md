@@ -37,6 +37,18 @@ npm run dev                  # http://localhost:3000
 - `NEXT_PUBLIC_` 값은 빌드 때 번들에 들어가므로 바꾸면 dev 서버를 다시 시작하세요.
 - access 토큰은 `localStorage`, refresh 토큰은 httpOnly 쿠키입니다. 공통 클라이언트(`app/_lib/apiClient.ts`)가 401이면 refresh 후 한 번 재시도합니다.
 
+## 통계 화면 (/stats)
+
+헤더의 **캘린더 · 통계** 탭으로 오갑니다. 실연동 모드에서는 `GET /api/summary/trend?month=YYYY-MM&months=6`(각 달은 같은 필터의 `/api/summary/monthly`와 같은 숫자)을, 목업 모드에서는 달마다 홈과 같은 목업 요약·예산을 모아 같은 모양을 만듭니다(`app/_features/stats/api.ts`). 그래서 목업에서도 통계 숫자가 홈 숫자와 같습니다.
+
+- 맨 위: `< YYYY년 M월 >` · 오늘, 그리고 홈과 같은 **고정 지출 포함 / 고정 수입 포함** 스위치(같은 localStorage 키를 써서 두 화면이 함께 바뀝니다). 예산 시작일이 1이 아니면 그 달의 예산 기간을 달 아래에 붙입니다.
+- 창(최근 6개월)과 선택한 달
+  - 막대를 누르면 **선택한 달만** 바뀌고 창은 움직이지 않습니다. 차트는 다시 만들지 않고 제자리 업데이트하며, 높이·위치는 그대로 두고 색과 축 강조만 바꿉니다(`TrendChart`의 `select` 전환).
+  - `<` `>`는 선택한 달을 한 달씩 옮기고, 창 밖으로 나갈 때만 창을 한 달 밉니다. **오늘**은 오늘이 속한 달로 되돌립니다.
+  - 데이터가 실제로 바뀔 때(지출만 ↔ 지출·수입, 창 이동, 스위치)만 240ms 전환을 쓰고, 동작 줄이기 설정이면 바로 그립니다. 테마를 바꾸면 같은 차트를 다시 칠합니다.
+- 창의 첫 달은 이전 달이 창 밖이라 "이전 달 비교 없음"으로 표시합니다.
+- 차트는 Chart.js(막대 컨트롤러·막대·카테고리/선형 축·툴팁만 등록)이고, 팔레트는 `app/globals.css`의 `--chart-*` 변수가 한 곳입니다.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -104,9 +104,12 @@ function expenseLabel(category: string) {
   return expenseCategoryLabel[category as ExpenseCategory] ?? category;
 }
 
-export function toMonthSummary(raw: ServerMonthlySummary): MonthSummaryModel {
-  const expense = Number(raw.expenseTotal);
-  const expenseByCategory = raw.byCategory
+/** 서버 byCategory에서 지출 카테고리만 금액 내림차순으로 (월별 요약·월별 추이 공통) */
+export function toExpenseByCategory(
+  byCategory: ServerMonthlySummary["byCategory"],
+  expense: number,
+): CategoryShare[] {
+  return byCategory
     .filter((row) => row.type === "expense" && row.total > 0)
     .map((row) => ({
       category: row.category as ExpenseCategory,
@@ -115,6 +118,11 @@ export function toMonthSummary(raw: ServerMonthlySummary): MonthSummaryModel {
       ratio: expense > 0 ? Number(row.total) / expense : 0,
     }))
     .sort((a, b) => b.amount - a.amount);
+}
+
+export function toMonthSummary(raw: ServerMonthlySummary): MonthSummaryModel {
+  const expense = Number(raw.expenseTotal);
+  const expenseByCategory = toExpenseByCategory(raw.byCategory, expense);
 
   const dailyTotals: Record<string, Totals> = {};
   for (const row of raw.byDate) {
