@@ -101,7 +101,7 @@ function averageDetail(expense: number, average: number): Detail {
   };
 }
 
-/** 선택한 달 KPI 4칸: 지출 · 수입 · 순저축 · 6개월 월평균 지출 */
+/** 선택한 달 KPI 4칸: 지출 · 수입 · 합산 · 6개월 월평균 지출 */
 export default function StatsSummary({
   monthLabel,
   months,
@@ -136,7 +136,7 @@ export default function StatsSummary({
         detail={current && changeDetail(current.income, previous?.income, true)}
       />
       <Kpi
-        label={`${monthLabel} 순저축`}
+        label={`${monthLabel} 합산`}
         value={current && formatSignedWon(balance)}
         valueClassName={balance < 0 ? "text-danger" : "text-fg"}
         detail={

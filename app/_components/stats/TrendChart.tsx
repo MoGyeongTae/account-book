@@ -409,7 +409,7 @@ export default function TrendChart({
               },
               footer: (tooltipItems) => {
                 const item = stateRef.current?.items[tooltipItems[0].dataIndex];
-                return item ? `순저축 ${formatSignedWon(item.balance)}` : "";
+                return item ? `합산 ${formatSignedWon(item.balance)}` : "";
               },
             },
           },
