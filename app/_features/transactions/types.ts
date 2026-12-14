@@ -23,7 +23,7 @@ type TransactionBase = {
   isUpcoming?: boolean;
 };
 
-export type IncomeTransaction = TransactionBase & {
+type IncomeTransaction = TransactionBase & {
   type: "income";
   category: IncomeCategory;
 };

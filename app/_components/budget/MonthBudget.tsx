@@ -86,13 +86,13 @@ function ProgressBar({ progress }: { progress: BudgetProgress }) {
 
 function describeForScreenReader(
   budget: Budget & { amount: number },
-  progress: BudgetProgress | null,
+  progress: BudgetProgress,
 ) {
   const parts = [`예산 ${formatWon(budget.amount)}`];
   if (budget.isInherited && budget.sourceMonth) {
     parts.push(`${formatMonthShort(budget.sourceMonth, budget.month)} 기준`);
   }
-  if (progress && progress.timing !== "future") {
+  if (progress.timing !== "future") {
     parts.push(`${progress.percent}% 사용`);
     if (progress.remaining < 0) {
       parts.push(`${formatWon(-progress.remaining)} 초과`);
@@ -111,9 +111,9 @@ function BudgetSummary({
   progress,
 }: {
   budget: Budget & { amount: number };
-  progress: BudgetProgress | null;
+  progress: BudgetProgress;
 }) {
-  const over = progress !== null && progress.remaining < 0;
+  const over = progress.remaining < 0;
 
   return (
     <span className="flex w-full flex-col">
@@ -133,10 +133,9 @@ function BudgetSummary({
           </span>
         </span>
 
-        {progress && progress.timing === "future" && (
+        {progress.timing === "future" ? (
           <span className="ml-auto shrink-0 text-fg-secondary">수정</span>
-        )}
-        {progress && progress.timing !== "future" && (
+        ) : (
           <span className="ml-auto flex shrink-0 items-baseline gap-1.5 tabular-nums">
             <span className="font-semibold text-fg">{progress.percent}%</span>
             <Dot />
@@ -164,9 +163,7 @@ function BudgetSummary({
           </span>
         )}
       </span>
-      {progress && progress.timing !== "future" && (
-        <ProgressBar progress={progress} />
-      )}
+      {progress.timing !== "future" && <ProgressBar progress={progress} />}
     </span>
   );
 }
@@ -206,15 +203,7 @@ export default function MonthBudget({
         </button>
       </p>
     );
-  } else if (!budget || (budget.amount !== null && spent === undefined)) {
-    content = (
-      <span className="flex w-full flex-col gap-2 lg:max-w-[380px]">
-        <span className="h-3.5 w-40 animate-pulse rounded bg-surface-hover motion-reduce:animate-none" />
-        <span className="h-1 w-full rounded-full bg-surface-hover" />
-        <span className="sr-only">예산 불러오는 중</span>
-      </span>
-    );
-  } else if (budget.amount === null) {
+  } else if (budget?.amount === null) {
     content = (
       <button
         type="button"
@@ -236,12 +225,22 @@ export default function MonthBudget({
         예산 설정
       </button>
     );
+  } else if (!budget || spent === undefined) {
+    content = (
+      <span className="flex w-full flex-col gap-2 lg:max-w-[380px]">
+        <span className="h-3.5 w-40 animate-pulse rounded bg-surface-hover motion-reduce:animate-none" />
+        <span className="h-1 w-full rounded-full bg-surface-hover" />
+        <span className="sr-only">예산 불러오는 중</span>
+      </span>
+    );
   } else {
     const setBudget = { ...budget, amount: budget.amount };
-    const progress =
-      spent === undefined
-        ? null
-        : evaluateBudget({ spent, budget: budget.amount, period, today });
+    const progress = evaluateBudget({
+      spent,
+      budget: budget.amount,
+      period,
+      today,
+    });
     content = (
       <button
         type="button"

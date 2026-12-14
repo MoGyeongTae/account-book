@@ -5,7 +5,6 @@ import {
   type ChipTone,
   chipToneClassName,
   formatChangeRate,
-  formatDeltaWon,
   formatRate,
   panelClassName,
 } from "./format";
@@ -77,11 +76,11 @@ function changeDetail(
   if (delta === 0)
     return { chip: { tone: "neutral", text: "0%" }, text: "지난달과 같음" };
   const rate = formatChangeRate(current, previous);
-  if (rate === null) return { text: `지난달 0원 → ${formatDeltaWon(delta)}` };
+  if (rate === null) return { text: `지난달 0원 → ${formatSignedWon(delta)}` };
   const tone: ChipTone = delta > 0 === increaseIsGood ? "good" : "bad";
   return {
     chip: { tone, text: rate },
-    text: `지난달 대비 ${formatDeltaWon(delta)}`,
+    text: `지난달 대비 ${formatSignedWon(delta)}`,
   };
 }
 

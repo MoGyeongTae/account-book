@@ -6,7 +6,7 @@ import { clearAccessToken, setAccessToken } from "./session";
 import { useAccessToken } from "./useAccessToken";
 import type { AuthCredentials, AuthMode } from "./types";
 
-export const authKeys = {
+const authKeys = {
   me: ["auth", "me"] as const,
 };
 

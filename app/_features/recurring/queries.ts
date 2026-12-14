@@ -20,12 +20,12 @@ import type {
   RecurringRulePatch,
 } from "./types";
 
-export const recurringKeys = {
+const recurringKeys = {
   all: ["recurring"] as const,
   list: () => [...recurringKeys.all, "list"] as const,
 };
 
-export function recurringRulesQuery() {
+function recurringRulesQuery() {
   return queryOptions({
     queryKey: recurringKeys.list(),
     queryFn: fetchRecurringRules,

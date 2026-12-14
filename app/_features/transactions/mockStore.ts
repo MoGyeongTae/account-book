@@ -23,7 +23,7 @@ export function nextMockId() {
 }
 
 /** 네트워크 지연 흉내. 로딩 상태가 실제처럼 보이게 한다. */
-export const MOCK_LATENCY_MS = 180;
+const MOCK_LATENCY_MS = 180;
 
 export function wait(ms = MOCK_LATENCY_MS) {
   return new Promise((resolve) => setTimeout(resolve, ms));

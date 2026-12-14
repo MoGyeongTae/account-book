@@ -5,7 +5,10 @@ import type {
   ExpenseCategory,
   IncomeCategory,
 } from "../../_constants/categories";
-import { daysInMonth } from "../../_features/recurring/projection";
+import {
+  daysInMonth,
+  occurrenceDate,
+} from "../../_features/recurring/projection";
 import {
   useCreateRecurringRule,
   useSaveOccurrence,
@@ -59,7 +62,7 @@ type Done = (savedDate?: string) => void;
  * 삭제 대신 그 달을 건너뛴다(DELETE occurrences). 유형은 규칙을 따르고 날짜는 그 달 안에서만 고른다.
  * create에서만 '매월 고정 내역으로 등록'을 켜서 정기 내역(POST /recurring)으로 저장할 수 있다.
  */
-export type TransactionFormProps =
+type TransactionFormProps =
   | { mode: "create"; date: string; onDone: Done }
   | { mode: "edit"; transaction: Transaction; onDone: Done }
   | {
@@ -79,12 +82,6 @@ function toInput(
   return type === "income"
     ? { type, category: category as IncomeCategory, ...values }
     : { type, category: category as ExpenseCategory, ...values };
-}
-
-/** 반복일이 그 달에 없으면 말일. 고정 내역의 첫 발생일을 구한다. */
-function firstOccurrenceDate(startMonth: string, dayOfMonth: number) {
-  const day = Math.min(dayOfMonth, daysInMonth(startMonth));
-  return `${startMonth}-${String(day).padStart(2, "0")}`;
 }
 
 export default function TransactionForm(props: TransactionFormProps) {
@@ -198,7 +195,7 @@ export default function TransactionForm(props: TransactionFormProps) {
           startMonth,
           endMonth: endMonth === "" ? null : endMonth,
         });
-        props.onDone(firstOccurrenceDate(startMonth, dayOfMonth));
+        props.onDone(occurrenceDate(startMonth, dayOfMonth));
       } catch {
         // 에러 메시지는 submitError로 표시한다.
       }

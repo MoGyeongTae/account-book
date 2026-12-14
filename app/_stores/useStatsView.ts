@@ -65,18 +65,15 @@ export function useStatsView() {
   const storedSelected = useStatsStore((state) => state.selectedMonth);
   const settings = useBudgetSettings();
 
-  const isCycleReady = settings.data !== undefined;
   const cycleStartDay = settings.data?.cycleStartDay ?? DEFAULT_CYCLE_START_DAY;
   const endMonth = storedEnd ?? toMonthKey(today);
   const selectedMonth = storedSelected ?? endMonth;
   const period = resolveBudgetPeriod(selectedMonth, cycleStartDay);
 
   return {
-    today,
     endMonth,
     selectedMonth,
     cycleStartDay,
-    isCycleReady,
     period,
   };
 }

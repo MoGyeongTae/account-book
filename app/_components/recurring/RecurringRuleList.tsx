@@ -3,10 +3,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import {
-  getExpenseCategoryLabel,
-  getIncomeCategoryLabel,
-} from "../../_constants/categories";
-import {
   useRemoveRecurringRule,
   useUpdateRecurringRule,
 } from "../../_features/recurring/queries";
@@ -14,6 +10,7 @@ import type {
   RecurringRule,
   RecurringRuleList as RuleList,
 } from "../../_features/recurring/types";
+import { getCategoryLabel } from "../../_features/transactions/selectors";
 import { formatMonthShort } from "../../_lib/date";
 import { formatSignedWon, formatWon } from "../../_lib/format";
 import { useRecurringDrawer } from "../../_stores";
@@ -28,18 +25,12 @@ import {
 const iconButtonClassName =
   "inline-flex size-9 shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors duration-[180ms] hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:opacity-50 motion-reduce:transition-none lg:size-8";
 
-function categoryLabel(rule: RecurringRule) {
-  return rule.type === "income"
-    ? getIncomeCategoryLabel(rule.category)
-    : getExpenseCategoryLabel(rule.category);
-}
-
 function ruleName(rule: RecurringRule) {
-  return rule.memo || categoryLabel(rule);
+  return rule.memo || getCategoryLabel(rule);
 }
 
 function describeSchedule(rule: RecurringRule) {
-  const parts = [`매월 ${rule.dayOfMonth}일`, categoryLabel(rule)];
+  const parts = [`매월 ${rule.dayOfMonth}일`, getCategoryLabel(rule)];
   if (rule.endMonth) parts.push(`${formatMonthShort(rule.endMonth)}까지`);
   return parts.join(" · ");
 }

@@ -3,12 +3,9 @@
 import { useEffect, useRef } from "react";
 import { useRecurringRules } from "../../_features/recurring/queries";
 import { useRecurringDrawer } from "../../_stores";
-import { useDialogFocus } from "../ui/useDialogFocus";
+import { focusFirstElement, useDialogFocus } from "../ui/useDialogFocus";
 import RecurringRuleForm from "./RecurringRuleForm";
 import RecurringRuleList, { RuleListSkeleton } from "./RecurringRuleList";
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function IconButton({
   label,
@@ -57,11 +54,7 @@ export default function RecurringDrawer() {
     if (lastViewKey.current === viewKey) return;
     lastViewKey.current = viewKey;
     if (!isOpen) return;
-    const panel = panelRef.current;
-    const target =
-      panel?.querySelector<HTMLElement>("[data-autofocus]") ??
-      panel?.querySelector<HTMLElement>(FOCUSABLE);
-    target?.focus({ preventScroll: true });
+    focusFirstElement(panelRef.current);
   }, [viewKey, isOpen]);
 
   const editingRule =

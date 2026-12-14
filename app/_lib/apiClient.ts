@@ -17,9 +17,10 @@ import {
  * - refresh가 401이면 세션 만료로 보고 토큰을 지운 뒤 등록된 핸들러(캐시 비우기, /login 이동)를 부른다.
  *   500 같은 일시적 실패는 서버가 쿠키를 남기므로 로그아웃시키지 않는다.
  */
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? ""
-).replace(/\/+$/, "");
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
+  /\/+$/,
+  "",
+);
 
 export const isApiEnabled = API_BASE_URL !== "";
 
@@ -106,14 +107,14 @@ async function requestRefresh(): Promise<string> {
 }
 
 /** 새 access 토큰을 받는다. 진행 중인 refresh가 있으면 그 Promise를 함께 기다린다. */
-export function refreshAccessToken(): Promise<string> {
+function refreshAccessToken(): Promise<string> {
   refreshPromise ??= requestRefresh().finally(() => {
     refreshPromise = null;
   });
   return refreshPromise;
 }
 
-export type ApiRequestOptions = {
+type ApiRequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   /** Bearer 토큰을 붙이고, 401이면 refresh 후 한 번 재시도한다. */

@@ -12,7 +12,6 @@ interface AppState {
   setSelectedDate: (date: string | null) => void;
   shiftMonth: (delta: number) => void;
   goToday: () => void;
-  reset: () => void;
 }
 
 const initialState = {
@@ -38,5 +37,4 @@ export const useAppStore = create<AppState>((set) => ({
       return { viewMonth, selectedDate };
     }),
   goToday: () => set(initialState),
-  reset: () => set(initialState),
 }));

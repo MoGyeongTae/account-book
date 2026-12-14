@@ -1,4 +1,8 @@
-import type { SummaryTrend, TrendMonth } from "../../_features/stats/types";
+import {
+  type SummaryTrend,
+  TREND_MONTHS,
+  type TrendMonth,
+} from "../../_features/stats/types";
 import { formatMonthShort } from "../../_lib/date";
 import { formatWon } from "../../_lib/format";
 import { LoadingLabel, Skeleton } from "../ui/Skeleton";
@@ -93,7 +97,7 @@ export default function TrendFacts({
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="trend-facts-title" className="text-[15px] font-semibold">
-          {trend?.months ?? 6}개월 하이라이트
+          {trend?.months ?? TREND_MONTHS}개월 하이라이트
         </h2>
         {first && last && (
           <span className="text-[12px] text-fg-muted tabular-nums">

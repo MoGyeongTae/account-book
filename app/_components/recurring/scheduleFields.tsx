@@ -21,7 +21,7 @@ const DAY_OPTIONS = Array.from(
 /** 말일로 바뀔 수 있는 첫 반복일(2월은 28일까지만 있다). */
 const CLAMPED_DAY_FROM = 29;
 
-export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export type ScheduleErrors = Partial<Record<"startMonth" | "endMonth", string>>;
 

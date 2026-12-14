@@ -17,7 +17,7 @@ export const DEFAULT_RECURRING_FILTERS: RecurringFilters = {
 };
 
 /** 반복 규칙에서 온 항목인지(서버 응답의 isRecurring과 같다) */
-export function isRecurringItem(transaction: Transaction) {
+function isRecurringItem(transaction: Transaction) {
   return Boolean(transaction.recurringRuleId && transaction.recurringMonth);
 }
 
