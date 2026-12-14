@@ -1,13 +1,10 @@
 import type { MonthSummaryModel } from "../../_features/transactions/adapters";
+import {
+  categoryDotClassName,
+  expenseCategoryColor,
+} from "../../_constants/categoryColors";
 import { formatPercent, formatWon } from "../../_lib/format";
 import { LoadingLabel, Skeleton } from "../ui/Skeleton";
-
-// 비중 순위별 4단계 톤. 5위 이하는 마지막 톤을 공유한다.
-const STACK_TONES = ["bg-stack-1", "bg-stack-2", "bg-stack-3", "bg-stack-4"];
-
-function toneFor(rank: number) {
-  return STACK_TONES[Math.min(rank, STACK_TONES.length - 1)];
-}
 
 export default function CategoryBreakdown({
   month,
@@ -40,7 +37,7 @@ export default function CategoryBreakdown({
           <ul className="mt-3">
             {[0, 1, 2, 3].map((key) => (
               <li key={key} className="flex items-center gap-2.5 py-2">
-                <Skeleton className="size-2 rounded-[2px]" />
+                <Skeleton className="size-2.5 rounded-full" />
                 <Skeleton className="h-3.5 w-12" />
                 <Skeleton className="ml-auto h-3.5 w-20" />
                 <Skeleton className="h-3.5 w-10" />
@@ -62,24 +59,24 @@ export default function CategoryBreakdown({
               .map((share) => `${share.label} ${formatPercent(share.ratio)}`)
               .join(", ")}
           >
-            {shares.map((share, rank) => (
+            {shares.map((share) => (
               <span
                 key={share.category}
-                className={toneFor(rank)}
+                className={expenseCategoryColor[share.category].bgClass}
                 style={{ width: `${share.ratio * 100}%` }}
               />
             ))}
           </div>
 
           <ul className="mt-3">
-            {shares.map((share, rank) => (
+            {shares.map((share) => (
               <li
                 key={share.category}
                 className="flex items-center gap-2.5 py-1.5 text-[13px]"
               >
                 <span
                   aria-hidden="true"
-                  className={`size-2 shrink-0 rounded-[2px] ${toneFor(rank)}`}
+                  className={`${categoryDotClassName} ${expenseCategoryColor[share.category].bgClass}`}
                 />
                 <span className="flex-1 text-fg">{share.label}</span>
                 <span className="text-fg tabular-nums">
