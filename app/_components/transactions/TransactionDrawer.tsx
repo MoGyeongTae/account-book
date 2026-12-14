@@ -1,10 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import {
-  getOccurrence,
-  type Transaction,
-} from "../../_features/transactions/types";
+import { getOccurrence } from "../../_features/transactions/types";
 import {
   useAppStore,
   useRecurringDrawer,
@@ -31,9 +28,9 @@ export default function TransactionDrawer() {
   // 삭제로 원래 행이 사라졌다면 복귀하지 않는다.
   useDialogFocus(panelRef, isOpen, close, session);
 
-  const handleDone = (saved?: Transaction) => {
-    // 저장한 날짜로 선택을 옮겨, 다른 날짜로 추가/이동한 내역도 바로 보이게 한다.
-    if (saved) setSelectedDate(saved.date);
+  const handleDone = (savedDate?: string) => {
+    // 저장한 날짜로 선택을 옮겨, 다른 날짜로 추가/이동한 내역(고정 내역은 첫 발생일)도 바로 보이게 한다.
+    if (savedDate) setSelectedDate(savedDate);
     close();
   };
 

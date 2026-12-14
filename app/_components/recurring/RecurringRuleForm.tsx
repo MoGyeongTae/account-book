@@ -6,11 +6,9 @@ import {
   useCreateRecurringRule,
   useUpdateRecurringRule,
 } from "../../_features/recurring/queries";
-import {
-  DAY_OF_MONTH_MAX,
-  DAY_OF_MONTH_MIN,
-  type RecurringRule,
-  type RecurringRuleInput,
+import type {
+  RecurringRule,
+  RecurringRuleInput,
 } from "../../_features/recurring/types";
 import type { TransactionType } from "../../_features/transactions/types";
 import SegmentedControl from "../ui/SegmentedControl";
@@ -29,13 +27,11 @@ import {
   TYPE_OPTIONS,
   validateAmount,
 } from "../transactions/fields";
-
-const DAY_OPTIONS = Array.from(
-  { length: DAY_OF_MONTH_MAX - DAY_OF_MONTH_MIN + 1 },
-  (_, index) => DAY_OF_MONTH_MIN + index,
-);
-
-const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+import {
+  DayOfMonthField,
+  MonthRangeFields,
+  validateSchedule,
+} from "./scheduleFields";
 
 type FieldErrors = Partial<
   Record<"amount" | "startMonth" | "endMonth", string>
@@ -44,23 +40,6 @@ type FieldErrors = Partial<
 type RecurringRuleFormProps =
   | { mode: "create"; onDone: () => void }
   | { mode: "edit"; rule: RecurringRule; onDone: () => void };
-
-function ChevronDown() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-fg-muted"
-    >
-      <path d="M4 6l4 4 4-4" />
-    </svg>
-  );
-}
 
 /** 정기 내역(반복 규칙) 추가·수정 폼 */
 export default function RecurringRuleForm(props: RecurringRuleFormProps) {
@@ -97,16 +76,10 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
   };
 
   const validate = (): FieldErrors => {
-    const next: FieldErrors = { amount: validateAmount(amountDigits) };
-    if (!MONTH_PATTERN.test(startMonth))
-      next.startMonth = "시작 월을 골라 주세요.";
-    if (endMonth !== "") {
-      if (!MONTH_PATTERN.test(endMonth))
-        next.endMonth = "종료 월은 YYYY-MM 형식으로 입력해 주세요.";
-      else if (MONTH_PATTERN.test(startMonth) && endMonth < startMonth)
-        next.endMonth = "종료 월은 시작 월보다 빠를 수 없어요.";
-    }
-    return next;
+    return {
+      amount: validateAmount(amountDigits),
+      ...validateSchedule(startMonth, endMonth),
+    };
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -147,11 +120,6 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
-  const dayHintId = `${formId}-day-hint`;
-  const startErrorId = `${formId}-startMonth-error`;
-  const endHintId = `${formId}-endMonth-hint`;
-  const endErrorId = `${formId}-endMonth-error`;
-
   return (
     <form
       noValidate
@@ -181,34 +149,12 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
           }}
         />
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`${formId}-day`} className={fieldLabelClassName}>
-            반복일
-          </label>
-          <div className="flex items-center gap-2">
-            <span className="text-[14px] text-fg-secondary">매월</span>
-            <div className="relative w-28">
-              <select
-                id={`${formId}-day`}
-                value={dayOfMonth}
-                onChange={(event) => setDayOfMonth(Number(event.target.value))}
-                aria-describedby={dayHintId}
-                disabled={isBusy}
-                className={`${inputClassName} cursor-pointer appearance-none pr-9 tabular-nums`}
-              >
-                {DAY_OPTIONS.map((day) => (
-                  <option key={day} value={day}>
-                    {day}일
-                  </option>
-                ))}
-              </select>
-              <ChevronDown />
-            </div>
-          </div>
-          <p id={dayHintId} className="text-[12px] text-fg-muted">
-            그 달에 없는 날(29 ~ 31일)은 그 달 말일로 기록돼요.
-          </p>
-        </div>
+        <DayOfMonthField
+          id={`${formId}-day`}
+          value={dayOfMonth}
+          disabled={isBusy}
+          onChange={setDayOfMonth}
+        />
 
         <CategoryField
           name={`${formId}-category`}
@@ -235,74 +181,21 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex min-w-0 flex-col gap-2">
-            <label
-              htmlFor={`${formId}-startMonth`}
-              className={fieldLabelClassName}
-            >
-              시작 월
-            </label>
-            <input
-              id={`${formId}-startMonth`}
-              type="month"
-              value={startMonth}
-              onChange={(event) => {
-                setStartMonth(event.target.value);
-                clearError("startMonth");
-              }}
-              aria-invalid={errors.startMonth ? true : undefined}
-              aria-describedby={errors.startMonth ? startErrorId : undefined}
-              disabled={isBusy}
-              className={`${inputClassName} tabular-nums scheme-light dark:scheme-dark`}
-            />
-          </div>
-          <div className="flex min-w-0 flex-col gap-2">
-            <label
-              htmlFor={`${formId}-endMonth`}
-              className={fieldLabelClassName}
-            >
-              종료 월 <span className="font-normal text-fg-muted">(선택)</span>
-            </label>
-            <input
-              id={`${formId}-endMonth`}
-              type="month"
-              value={endMonth}
-              min={MONTH_PATTERN.test(startMonth) ? startMonth : undefined}
-              onChange={(event) => {
-                setEndMonth(event.target.value);
-                clearError("endMonth");
-              }}
-              aria-invalid={errors.endMonth ? true : undefined}
-              aria-describedby={errors.endMonth ? endErrorId : endHintId}
-              disabled={isBusy}
-              className={`${inputClassName} tabular-nums scheme-light dark:scheme-dark`}
-            />
-          </div>
-          {errors.startMonth && (
-            <p
-              id={startErrorId}
-              className={`${fieldErrorClassName} col-span-2 -mt-1`}
-            >
-              {errors.startMonth}
-            </p>
-          )}
-          {errors.endMonth ? (
-            <p
-              id={endErrorId}
-              className={`${fieldErrorClassName} col-span-2 -mt-1`}
-            >
-              {errors.endMonth}
-            </p>
-          ) : (
-            <p
-              id={endHintId}
-              className="col-span-2 -mt-1 text-[12px] text-fg-muted"
-            >
-              종료 월을 비워 두면 끝없이 반복해요.
-            </p>
-          )}
-        </div>
+        <MonthRangeFields
+          idPrefix={formId}
+          startMonth={startMonth}
+          endMonth={endMonth}
+          errors={errors}
+          disabled={isBusy}
+          onStartChange={(month) => {
+            setStartMonth(month);
+            clearError("startMonth");
+          }}
+          onEndChange={(month) => {
+            setEndMonth(month);
+            clearError("endMonth");
+          }}
+        />
 
         {props.mode === "edit" && (
           <p className="border-t border-line-subtle pt-4 text-[12px] leading-5 text-fg-muted">

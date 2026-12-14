@@ -61,7 +61,7 @@ export default function MonthSummary({
           />
           <Stat
             label="수입"
-            value={summary && formatSignedWon(summary.income)}
+            value={summary && formatWon(summary.income)}
             valueClassName="text-income"
           />
           <Stat
