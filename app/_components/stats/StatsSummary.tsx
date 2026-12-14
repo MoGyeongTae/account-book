@@ -72,7 +72,7 @@ export default function StatsSummary({
       />
       <Cell
         label={`${monthLabel} 수입`}
-        value={current && formatSignedWon(current.income)}
+        value={current && formatWon(current.income)}
         valueClassName="text-income"
         detail={current && describeChange(current.income, previous?.income)}
       />
