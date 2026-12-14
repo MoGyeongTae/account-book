@@ -17,7 +17,12 @@ import type { CategoryShare } from "../../_features/transactions/selectors";
 import { formatCompactNumber, formatWon } from "../../_lib/format";
 import { type ThemeName, useThemeName } from "../theme/useThemeName";
 import { LoadingLabel, Skeleton } from "../ui/Skeleton";
-import { formatDeltaWon, formatRate, panelClassName } from "./format";
+import {
+  STATS_ROW_HEIGHT,
+  formatDeltaWon,
+  formatRate,
+  panelClassName,
+} from "./format";
 
 // 도넛에 필요한 것만 등록한다.
 Chart.register(DoughnutController, ArcElement);
@@ -205,9 +210,11 @@ export default function CategoryComparison({
   };
 
   return (
+    // 좁은 화면(도넛 위·범례 아래)은 5줄 높이를 미리 잡아 달을 바꿔도 아래가 밀리지 않게 한다.
+    // sm+는 도넛(180px)이 높이를 정하므로 행 수와 상관없이 같은 높이다. lg+는 고정 높이.
     <section
       aria-labelledby="category-comparison-title"
-      className={`${panelClassName} @container flex h-full min-w-0 flex-col p-4 md:p-5`}
+      className={`${panelClassName} @container flex min-h-[450px] min-w-0 flex-col p-4 sm:min-h-0 md:p-5 ${STATS_ROW_HEIGHT}`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2
@@ -222,7 +229,7 @@ export default function CategoryComparison({
       </div>
 
       {!current ? (
-        <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-5 @[30rem]:flex-row">
+        <div className="mt-4 flex min-h-0 flex-1 flex-col items-center justify-center gap-5 @[30rem]:flex-row">
           <span className="relative size-[180px] shrink-0">
             <span
               aria-hidden="true"
@@ -242,7 +249,7 @@ export default function CategoryComparison({
           <LoadingLabel />
         </div>
       ) : (
-        <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-5 @[30rem]:flex-row">
+        <div className="mt-4 flex min-h-0 flex-1 flex-col items-center justify-center gap-5 @[30rem]:flex-row">
           <div className="relative size-[180px] shrink-0">
             <Doughnut
               shares={current.expenseByCategory}
@@ -296,8 +303,10 @@ export default function CategoryComparison({
               {monthLabel} 지출 내역이 없습니다.
             </p>
           ) : (
+            // 카테고리가 늘어나도 패널을 밀지 않고 목록 안에서 스크롤한다.
+            // 행 강조 배경(-mx-2)이 잘리지 않게 좌우 여백을 목록에 준다.
             <ul
-              className="flex w-full min-w-0 flex-col"
+              className="-mx-2 flex min-h-0 w-[calc(100%+1rem)] min-w-0 flex-col overflow-y-auto px-2"
               onMouseLeave={() => setActiveIndex(null)}
             >
               {rows.map((row, index) => {

@@ -18,7 +18,7 @@ import CategoryComparison from "./CategoryComparison";
 import StatsSummary from "./StatsSummary";
 import TrendChart from "./TrendChart";
 import TrendFacts from "./TrendFacts";
-import { formatMonthRange, panelClassName } from "./format";
+import { STATS_ROW_HEIGHT, formatMonthRange, panelClassName } from "./format";
 import { LoadingLabel, Skeleton } from "../ui/Skeleton";
 
 const CHART_MODES = [
@@ -116,11 +116,11 @@ export default function StatsWorkspace() {
           averageExpense={trend?.stats.averageExpense}
         />
 
-        {/* lg+: 월별 추이 | 카테고리별 지출 한 줄, 같은 높이. 그보다 좁으면 위아래로 */}
+        {/* lg+: 월별 추이 | 카테고리별 지출 한 줄, 같은 고정 높이(달을 바꿔도 크기가 그대로). 그보다 좁으면 위아래로 */}
         <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-[1.25fr_1fr]">
           <section
             aria-labelledby="trend-chart-title"
-            className={`${panelClassName} flex h-full min-w-0 flex-col px-4 pt-4 pb-3 md:px-5 md:pt-5 md:pb-4`}
+            className={`${panelClassName} flex min-w-0 flex-col px-4 pt-4 pb-3 md:px-5 md:pt-5 md:pb-4 ${STATS_ROW_HEIGHT}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <div className="flex min-w-0 items-baseline gap-2">
@@ -149,7 +149,8 @@ export default function StatsWorkspace() {
                 />
               </div>
             </div>
-            <div className="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-fg-muted">
+            {/* 예산 유무와 상관없이 한 줄 고정: 줄바꿈으로 차트 높이가 바뀌지 않게 한다. */}
+            <div className="mt-2 mb-3 flex h-4 flex-nowrap items-center gap-x-3 overflow-hidden text-[12px] leading-4 whitespace-nowrap text-fg-muted">
               <LegendSwatch className="bg-chart-expense" label="지출" />
               {chartMode === "both" && (
                 <LegendSwatch className="bg-chart-income" label="수입" />
@@ -163,11 +164,11 @@ export default function StatsWorkspace() {
                   {monthLabel} 예산
                 </span>
               )}
-              <span className="ml-auto">막대를 눌러 달 선택</span>
+              <span className="ml-auto shrink-0">막대를 눌러 달 선택</span>
             </div>
 
-            {/* 차트는 패널 높이를 채운다(옆 패널이 더 높으면 함께 늘어난다). */}
-            <div className="relative min-h-[220px] flex-1 md:min-h-[260px] lg:min-h-[280px]">
+            {/* 좁은 화면은 고정 높이, lg+는 고정 높이 패널의 남은 공간. 달을 바꿔도 캔버스 크기가 그대로다. */}
+            <div className="relative h-[220px] shrink-0 md:h-[260px] lg:h-auto lg:min-h-0 lg:flex-1">
               {items.length > 0 ? (
                 <TrendChart
                   items={items}

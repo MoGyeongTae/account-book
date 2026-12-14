@@ -39,6 +39,13 @@ export function describeChange(current: number, previous: number | undefined) {
 /** 통계 대시보드 패널: 평평한 카드(그림자 없음) */
 export const panelClassName = "rounded-xl border border-line bg-panel";
 
+/**
+ * lg+에서 월별 추이·카테고리별 지출 패널이 함께 쓰는 고정 높이.
+ * 카테고리 수(0~5)나 예산 유무로 높이가 바뀌어 차트가 흔들리지 않게 한다.
+ * 좁은 컨테이너(도넛 위·범례 아래)에서도 5줄이 들어가는 값이다.
+ */
+export const STATS_ROW_HEIGHT = "lg:h-[480px]";
+
 /** 칩 톤. good/bad는 '좋은 변화/나쁜 변화'이고, 색은 수입(초록)/지출(빨강)을 빌린다. */
 export type ChipTone = "good" | "bad" | "neutral";
 
