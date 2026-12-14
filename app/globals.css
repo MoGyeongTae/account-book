@@ -23,6 +23,16 @@
   --stack-2: #64748b;
   --stack-3: #94a3b8;
   --stack-4: #cbd5e1;
+  /* 통계 차트 팔레트 A(테라코타 코랄 / 세이지). 캔버스 차트도 이 값을 읽는다. */
+  --chart-expense: #e05a47;
+  --chart-expense-muted: #e8dcd8;
+  --chart-expense-hover: #d8c2bc;
+  --chart-income: #1f8a70;
+  --chart-income-muted: #cfe4dd;
+  --chart-income-hover: #b5d6cb;
+  --chart-budget: #c28229;
+  --chart-budget-bg: rgba(194, 130, 41, 0.1);
+  --chart-grid: rgba(17, 24, 39, 0.06);
 }
 
 [data-theme="dark"] {
@@ -45,6 +55,15 @@
   --stack-2: #64748b;
   --stack-3: #475569;
   --stack-4: #334155;
+  --chart-expense: #f07563;
+  --chart-expense-muted: #352b2b;
+  --chart-expense-hover: #4c3b3a;
+  --chart-income: #3ab596;
+  --chart-income-muted: #1f332e;
+  --chart-income-hover: #2b4841;
+  --chart-budget: #e0a44b;
+  --chart-budget-bg: rgba(224, 164, 75, 0.16);
+  --chart-grid: rgba(255, 255, 255, 0.06);
 }
 
 @theme inline {
@@ -66,6 +85,11 @@
   --color-stack-2: var(--stack-2);
   --color-stack-3: var(--stack-3);
   --color-stack-4: var(--stack-4);
+  --color-chart-expense: var(--chart-expense);
+  --color-chart-expense-muted: var(--chart-expense-muted);
+  --color-chart-income: var(--chart-income);
+  --color-chart-income-muted: var(--chart-income-muted);
+  --color-chart-budget: var(--chart-budget);
 
   /* 기존 페이지 호환용 별칭 */
   --color-background: var(--canvas);

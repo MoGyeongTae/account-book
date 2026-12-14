@@ -1,0 +1,213 @@
+"use client";
+
+import { useRecurringFilters } from "../../_features/recurring/useRecurringFilters";
+import { useSummaryTrend } from "../../_features/stats/queries";
+import { TREND_MONTHS } from "../../_features/stats/types";
+import { formatMonthLabel, formatMonthShort } from "../../_lib/date";
+import { formatWon } from "../../_lib/format";
+import {
+  type StatsChartMode,
+  useStatsStore,
+  useStatsView,
+} from "../../_stores";
+import RecurringFilterToggles from "../home/RecurringFilterToggles";
+import LoadError from "../ui/LoadError";
+import MonthStepper from "../ui/MonthStepper";
+import SegmentedControl from "../ui/SegmentedControl";
+import CategoryComparison from "./CategoryComparison";
+import StatsSummary from "./StatsSummary";
+import TrendChart from "./TrendChart";
+import TrendFacts from "./TrendFacts";
+import { formatMonthRange } from "./format";
+
+const CHART_MODES = [
+  { value: "expense", label: "지출만" },
+  { value: "both", label: "지출·수입" },
+] as const satisfies readonly { value: StatsChartMode; label: string }[];
+
+function LegendSwatch({
+  className,
+  label,
+}: {
+  className: string;
+  label: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        className={`size-2 rounded-[2px] ${className}`}
+      />
+      {label}
+    </span>
+  );
+}
+
+export default function StatsWorkspace() {
+  const { endMonth, selectedMonth, cycleStartDay, period } = useStatsView();
+  const selectMonth = useStatsStore((state) => state.selectMonth);
+  const shiftMonth = useStatsStore((state) => state.shiftMonth);
+  const goToday = useStatsStore((state) => state.goToday);
+  const chartMode = useStatsStore((state) => state.chartMode);
+  const setChartMode = useStatsStore((state) => state.setChartMode);
+  const filters = useRecurringFilters();
+
+  const trendQuery = useSummaryTrend(endMonth, TREND_MONTHS, filters);
+  const trend = trendQuery.data;
+  // 창을 옮기는 동안(placeholder) 이전 창이 남아 있으면 선택한 달이 없을 수 있다.
+  const items = trend?.items ?? [];
+  const selectedIndex = items.findIndex((item) => item.month === selectedMonth);
+  const current = selectedIndex >= 0 ? items[selectedIndex] : undefined;
+  const previous = selectedIndex > 0 ? items[selectedIndex - 1] : undefined;
+  const isFirstOfWindow = selectedIndex === 0;
+  const monthLabel = formatMonthShort(selectedMonth);
+  const previousLabel = previous
+    ? formatMonthShort(previous.month, selectedMonth)
+    : "지난달";
+  // 응답의 기간이 서버가 실제로 집계한 기간이다. 받기 전에는 시작일로 계산한 기간.
+  const shownPeriod = current?.period ?? period;
+  const shownCycleStartDay = trend?.cycleStartDay ?? cycleStartDay;
+  const hasBudget = chartMode === "expense" && current?.budgetAmount != null;
+
+  return (
+    <div
+      aria-busy={trendQuery.isFetching}
+      className="relative mx-auto flex w-full max-w-[1200px] flex-col pb-[env(safe-area-inset-bottom)] min-[1200px]:border-x min-[1200px]:border-line"
+    >
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden transition-opacity duration-200 motion-reduce:transition-none ${
+          trendQuery.isFetching ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <span className="block h-full w-1/3 animate-[loading-bar_1.1s_ease-in-out_infinite] bg-fg/40 motion-reduce:animate-none" />
+      </div>
+
+      {trendQuery.error && (
+        <LoadError
+          message={trendQuery.error.message}
+          onRetry={() => trendQuery.refetch()}
+        />
+      )}
+
+      {/* 달 이동 · 오늘 | 고정 지출/수입 포함. 좁으면 스위치가 다음 줄 오른쪽으로 */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 border-b border-line px-2 py-1.5 md:px-4 md:py-2.5 lg:px-5">
+        <MonthStepper
+          month={selectedMonth}
+          cycleStartDay={shownCycleStartDay}
+          period={shownPeriod}
+          onShift={shiftMonth}
+          onToday={goToday}
+        />
+        <div className="ml-auto pr-2 md:pr-0">
+          <RecurringFilterToggles buttonClassName="h-10 lg:h-8" />
+        </div>
+      </div>
+
+      <StatsSummary
+        monthLabel={monthLabel}
+        current={current}
+        previous={isFirstOfWindow ? undefined : previous}
+      />
+
+      <section
+        aria-labelledby="trend-chart-title"
+        className="border-b border-line px-4 pt-4 pb-3 md:px-6 md:pt-5 md:pb-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h2 id="trend-chart-title" className="text-[15px] font-semibold">
+              월별 추이
+            </h2>
+            {items.length > 0 && (
+              <span className="text-[12px] text-fg-muted tabular-nums">
+                {formatMonthRange(
+                  items[0].month,
+                  items[items.length - 1].month,
+                )}
+              </span>
+            )}
+          </div>
+          <div className="w-[11.5rem]">
+            <SegmentedControl
+              name="stats-chart-mode"
+              legend="차트 구성"
+              value={chartMode}
+              options={CHART_MODES}
+              onChange={setChartMode}
+            />
+          </div>
+        </div>
+        <div className="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-fg-muted">
+          <LegendSwatch className="bg-chart-expense" label="지출" />
+          {chartMode === "both" && (
+            <LegendSwatch className="bg-chart-income" label="수입" />
+          )}
+          {hasBudget && (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="w-3 border-t border-dashed border-chart-budget"
+              />
+              {monthLabel} 예산
+            </span>
+          )}
+          <span className="ml-auto">막대를 눌러 달 선택</span>
+        </div>
+
+        {items.length > 0 ? (
+          <TrendChart
+            items={items}
+            selectedIndex={selectedIndex}
+            mode={chartMode}
+            onSelect={selectMonth}
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="h-[220px] animate-pulse rounded-md bg-surface motion-reduce:animate-none md:h-[260px] lg:h-[280px]"
+          />
+        )}
+
+        {/* 스크린 리더용 표 */}
+        {items.length > 0 && (
+          <table className="sr-only">
+            <caption>월별 지출·수입·예산</caption>
+            <thead>
+              <tr>
+                <th scope="col">달</th>
+                <th scope="col">지출</th>
+                <th scope="col">수입</th>
+                <th scope="col">예산</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.month}>
+                  <th scope="row">{formatMonthLabel(item.month)}</th>
+                  <td>{formatWon(item.expense)}</td>
+                  <td>{formatWon(item.income)}</td>
+                  <td>
+                    {item.budgetAmount === null
+                      ? "미설정"
+                      : formatWon(item.budgetAmount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <div className="grid grid-cols-1 divide-y divide-line border-b border-line md:grid-cols-2 md:divide-x md:divide-y-0">
+        <CategoryComparison
+          monthLabel={monthLabel}
+          previousLabel={previousLabel}
+          current={current}
+          previous={isFirstOfWindow ? undefined : previous}
+        />
+        <TrendFacts trend={trend} />
+      </div>
+    </div>
+  );
+}

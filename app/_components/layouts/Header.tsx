@@ -4,9 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLogout, useMe } from "../../_features/auth/queries";
 import { useAccessToken } from "../../_features/auth/useAccessToken";
-import { formatPeriod } from "../../_features/budgets/period";
 import { isApiEnabled } from "../../_lib/apiClient";
-import { formatMonthLabel } from "../../_lib/date";
 import {
   useAppStore,
   useCalendarView,
@@ -14,27 +12,7 @@ import {
   useTransactionDrawer,
 } from "../../_stores";
 import ThemeToggle from "../theme/ThemeToggle";
-
-// 모바일·태블릿은 터치 영역 40px, 데스크톱(lg 이상)은 32px.
-const iconButtonClassName =
-  "inline-flex size-10 items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg lg:size-8";
-
-function Chevron({ direction }: { direction: "left" | "right" }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-4"
-      aria-hidden="true"
-    >
-      <path d={direction === "left" ? "M12 5l-5 5 5 5" : "M8 5l5 5-5 5"} />
-    </svg>
-  );
-}
+import MonthStepper from "../ui/MonthStepper";
 
 function MonthNavigation() {
   const { viewMonth, cycleStartDay, period } = useCalendarView();
@@ -42,46 +20,43 @@ function MonthNavigation() {
   const goToday = useAppStore((state) => state.goToday);
 
   return (
-    <div className="flex items-center gap-0.5 md:gap-1">
-      <button
-        type="button"
-        onClick={() => shiftMonth(-1)}
-        aria-label="이전 달"
-        className={iconButtonClassName}
-      >
-        <Chevron direction="left" />
-      </button>
-      {/* 시작일이 1이 아니면 이 달의 예산 기간(요약·예산 집계 범위)을 달 아래에 작게 붙인다. */}
-      <div
-        aria-live="polite"
-        className="flex min-w-[5.75rem] flex-col items-center md:min-w-[6.75rem]"
-      >
-        <h1 className="text-[15px] leading-5 font-semibold whitespace-nowrap tabular-nums">
-          {formatMonthLabel(viewMonth)}
-        </h1>
-        {cycleStartDay > 1 && (
-          <p className="text-[11px] leading-3.5 whitespace-nowrap text-fg-muted tabular-nums">
-            <span className="sr-only">예산 기간 </span>
-            {formatPeriod(period)}
-          </p>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={() => shiftMonth(1)}
-        aria-label="다음 달"
-        className={iconButtonClassName}
-      >
-        <Chevron direction="right" />
-      </button>
-      <button
-        type="button"
-        onClick={goToday}
-        className="ml-1.5 inline-flex h-10 items-center rounded-md border border-line px-3 text-[13px] whitespace-nowrap md:ml-2 lg:h-8 font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
-      >
-        오늘
-      </button>
-    </div>
+    <MonthStepper
+      month={viewMonth}
+      cycleStartDay={cycleStartDay}
+      period={period}
+      onShift={shiftMonth}
+      onToday={goToday}
+    />
+  );
+}
+
+/** 캘린더(/) · 통계(/stats) 탭. 1px 톤의 평평한 탭이고 390px에서도 한 줄이다. */
+const TABS = [
+  { href: "/", label: "캘린더" },
+  { href: "/stats", label: "통계" },
+] as const;
+
+function NavTabs({ pathname }: { pathname: string }) {
+  return (
+    <nav aria-label="화면" className="flex items-center gap-0.5">
+      {TABS.map((tab) => {
+        const isActive = pathname === tab.href;
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={isActive ? "page" : undefined}
+            className={`inline-flex h-8 items-center rounded-md px-2.5 text-[14px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg ${
+              isActive
+                ? "bg-surface font-semibold text-fg ring-1 ring-line ring-inset"
+                : "font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+            }`}
+          >
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -133,7 +108,8 @@ function RecurringButton() {
 
 /**
  * 실연동 모드의 계정 영역: 로그인했으면 이메일과 로그아웃, 아니면 로그인 링크.
- * 이메일은 좁은 화면에서 말줄임으로 줄여 헤더가 넘치지 않게 한다.
+ * 이메일은 lg 이상에서만 보인다. 그보다 좁으면 탭·월 이동과 함께 한 줄에 둘 자리가 없어서
+ * 로그아웃 버튼의 title로만 알려 준다.
  */
 function AccountArea({ isLogin }: { isLogin: boolean }) {
   const token = useAccessToken();
@@ -150,7 +126,7 @@ function AccountArea({ isLogin }: { isLogin: boolean }) {
       {email ? (
         <span
           title={email}
-          className="max-w-[7.5rem] min-w-0 truncate px-1 text-[13px] text-fg-secondary sm:max-w-[12rem] lg:max-w-[16rem]"
+          className="hidden max-w-[16rem] min-w-0 truncate px-1 text-[13px] text-fg-secondary lg:block"
         >
           <span className="sr-only">로그인 계정 </span>
           {email}
@@ -158,13 +134,14 @@ function AccountArea({ isLogin }: { isLogin: boolean }) {
       ) : (
         <span
           aria-hidden="true"
-          className="mx-1 h-3.5 w-20 shrink animate-pulse rounded bg-surface-hover motion-reduce:animate-none"
+          className="mx-1 hidden h-3.5 w-20 shrink lg:block animate-pulse rounded bg-surface-hover motion-reduce:animate-none"
         />
       )}
       <button
         type="button"
         onClick={() => logout.mutate()}
         disabled={logout.isPending}
+        title={email ? `${email} 로그아웃` : undefined}
         className={textButtonClassName}
       >
         {logout.isPending ? "로그아웃 중…" : "로그아웃"}
@@ -182,13 +159,14 @@ export default function Header() {
     <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-canvas">
       {/* border-b 포함 3.5rem. 데스크톱 홈 높이 계산(100dvh - 3.5rem)과 맞춘다. */}
       <div className="flex h-[calc(3.5rem-1px)] items-center justify-between gap-4 px-4 md:px-5">
-        <div className="flex shrink-0 items-center gap-8">
+        <div className="flex shrink-0 items-center gap-3 md:gap-5 lg:gap-6">
           <Link
             href="/"
             className="text-[17px] font-bold tracking-tight text-fg"
           >
             가계부
           </Link>
+          {!isLogin && <NavTabs pathname={pathname} />}
           {isHome && (
             <div className="hidden md:block">
               <MonthNavigation />
