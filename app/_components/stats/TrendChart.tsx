@@ -156,7 +156,11 @@ function applyState(chart: Chart<"bar">, state: ChartState) {
   incomeSet.borderRadius = 5;
   incomeSet.maxBarThickness = 28;
 
-  const options = chart.options;
+  // chart.options는 스크립트 옵션을 차트 문맥으로 푸는 Chart.js 프록시다. 그 값을 펼쳐(...) 다시 넣으면
+  // 하위 프록시(ticks.major·font 등)가 설정 안에 쌓이고, 다음 업데이트 때 Chart.js가 그 프록시를
+  // 스코프로 읽다가 '_scriptable' 함수를 스크립트 옵션으로 호출해 `name.startsWith is not a function`으로
+  // 죽는다. 그래서 원본 설정 객체(chart.config.options)에 평범한 값만 쓴다.
+  const options = chart.config.options!;
   options.layout = {
     padding: {
       top: isExpenseOnly ? 22 : 8,
@@ -165,7 +169,7 @@ function applyState(chart: Chart<"bar">, state: ChartState) {
   };
   const x = options.scales!.x!;
   x.ticks = {
-    ...x.ticks,
+    padding: 6,
     color: (ctx) =>
       ctx.index === selectedIndex ? palette.fg : palette.fgMuted,
     font: (ctx) => ({
@@ -177,9 +181,11 @@ function applyState(chart: Chart<"bar">, state: ChartState) {
   const y = options.scales!.y!;
   y.display = !isExpenseOnly;
   y.suggestedMax = isExpenseOnly ? maxBudget(items) : undefined;
-  y.grid = { ...y.grid, color: palette.grid };
+  y.grid = { color: palette.grid };
   y.ticks = {
-    ...y.ticks,
+    maxTicksLimit: 5,
+    padding: 6,
+    callback: (value) => formatCompactNumber(Number(value)),
     color: palette.fgMuted,
     font: { family: fontFamily, size: 11 },
   };
@@ -360,17 +366,12 @@ export default function TrendChart({
           x: {
             grid: { display: false },
             border: { display: false },
-            ticks: { padding: 6 },
           },
+          // 눈금·격자 색과 글꼴은 applyState가 채운다.
           y: {
             beginAtZero: true,
             grace: "8%",
             border: { display: false },
-            ticks: {
-              maxTicksLimit: 5,
-              padding: 6,
-              callback: (value) => formatCompactNumber(Number(value)),
-            },
           },
         },
         plugins: {
