@@ -3,6 +3,14 @@ import { type RefObject, useEffect, useEffectEvent } from "react";
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** 패널 안의 [data-autofocus] 또는 첫 포커스 요소로 포커스를 옮긴다. */
+export function focusFirstElement(panel: HTMLElement | null) {
+  const first =
+    panel?.querySelector<HTMLElement>("[data-autofocus]") ??
+    panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+  first?.focus({ preventScroll: true });
+}
+
 /**
  * 모달(시트·드로어·다이얼로그) 공통 포커스 관리.
  * 열릴 때: [data-autofocus] 또는 첫 포커스 요소로 이동, ESC로 닫기, Tab 순환, 배경 스크롤 잠금.
@@ -27,10 +35,7 @@ export function useDialogFocus(
         ? document.activeElement
         : null;
 
-    const first =
-      panel.querySelector<HTMLElement>("[data-autofocus]") ??
-      panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-    first?.focus({ preventScroll: true });
+    focusFirstElement(panel);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {

@@ -14,15 +14,14 @@ import {
 } from "../../_constants/categoryColors";
 import type { TrendMonth } from "../../_features/stats/types";
 import type { CategoryShare } from "../../_features/transactions/selectors";
-import { formatCompactNumber, formatWon } from "../../_lib/format";
+import {
+  formatCompactNumber,
+  formatSignedWon,
+  formatWon,
+} from "../../_lib/format";
 import { type ThemeName, useThemeName } from "../theme/useThemeName";
 import { LoadingLabel, Skeleton } from "../ui/Skeleton";
-import {
-  STATS_ROW_HEIGHT,
-  formatDeltaWon,
-  formatRate,
-  panelClassName,
-} from "./format";
+import { STATS_ROW_HEIGHT, formatRate, panelClassName } from "./format";
 
 // 도넛에 필요한 것만 등록한다.
 Chart.register(DoughnutController, ArcElement);
@@ -325,7 +324,7 @@ export default function CategoryComparison({
                       aria-label={`${row.label} ${formatWon(row.amount)}, 전체의 ${formatRate(row.ratio)}${
                         delta === undefined
                           ? ""
-                          : `, ${previousLabel} 대비 ${formatDeltaWon(delta)}`
+                          : `, ${previousLabel} 대비 ${formatSignedWon(delta)}`
                       }`}
                       className={`-mx-2 grid w-[calc(100%+1rem)] grid-cols-[auto_minmax(0,1fr)_auto_3rem_5.5rem] items-center gap-x-2.5 rounded-md px-2 py-2 text-left text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg motion-reduce:transition-none ${
                         isActive ? "bg-surface-hover" : ""
@@ -351,7 +350,7 @@ export default function CategoryComparison({
                               : "text-income"
                         }`}
                       >
-                        {delta === undefined ? "-" : formatDeltaWon(delta)}
+                        {delta === undefined ? "-" : formatSignedWon(delta)}
                       </span>
                     </button>
                   </li>

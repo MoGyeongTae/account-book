@@ -55,7 +55,7 @@ function toExtreme(raw: ServerTrendExtreme | null): TrendExtreme | null {
   return raw ? { month: raw.month, expense: Number(raw.expenseTotal) } : null;
 }
 
-export function toSummaryTrend(raw: ServerSummaryTrend): SummaryTrend {
+function toSummaryTrend(raw: ServerSummaryTrend): SummaryTrend {
   return {
     endMonth: raw.endMonth,
     months: raw.months,
@@ -87,7 +87,7 @@ export function toSummaryTrend(raw: ServerSummaryTrend): SummaryTrend {
 }
 
 /** 서버 stats와 같은 규칙. 최대/최소가 같은 달이 여럿이면 최근 달. */
-export function computeTrendStats(items: TrendMonth[]): TrendStats {
+function computeTrendStats(items: TrendMonth[]): TrendStats {
   let maxExpenseMonth: TrendExtreme | null = null;
   let minExpenseMonth: TrendExtreme | null = null;
   let total = 0;
@@ -120,7 +120,7 @@ export function computeTrendStats(items: TrendMonth[]): TrendStats {
 }
 
 /** endMonth로 끝나는 months개 달, 오래된 달부터 */
-export function trendMonthKeys(endMonth: string, months: number) {
+function trendMonthKeys(endMonth: string, months: number) {
   return Array.from({ length: months }, (_, index) =>
     addMonths(endMonth, index - months + 1),
   );

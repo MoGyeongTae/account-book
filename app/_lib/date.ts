@@ -46,7 +46,7 @@ export function formatDayLong(date: string) {
   return dayjs(date).locale("ko").format("M월 D일 dddd");
 }
 
-export type CalendarDay = {
+type CalendarDay = {
   date: string;
   day: number;
   weekday: number;

@@ -1,12 +1,13 @@
 import {
   type ExpenseCategory,
+  type IncomeCategory,
   getExpenseCategoryLabel,
   getIncomeCategoryLabel,
 } from "../../_constants/categories";
 import type { ExpenseTransaction, Transaction } from "./types";
 
 /** 하루 지출 합계가 이 금액 이상이면 '큰 지출'로 강조한다. */
-export const LARGE_EXPENSE_THRESHOLD = 100_000;
+const LARGE_EXPENSE_THRESHOLD = 100_000;
 
 export type Totals = { income: number; expense: number };
 
@@ -82,8 +83,12 @@ export function selectExpenseByCategory(
     .sort((a, b) => b.amount - a.amount);
 }
 
-export function getCategoryLabel(transaction: Transaction) {
-  return transaction.type === "income"
-    ? getIncomeCategoryLabel(transaction.category)
-    : getExpenseCategoryLabel(transaction.category);
+export function getCategoryLabel(
+  item:
+    | { type: "income"; category: IncomeCategory }
+    | { type: "expense"; category: ExpenseCategory },
+) {
+  return item.type === "income"
+    ? getIncomeCategoryLabel(item.category)
+    : getExpenseCategoryLabel(item.category);
 }

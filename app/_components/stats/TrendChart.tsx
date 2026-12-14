@@ -14,7 +14,7 @@ import {
 } from "chart.js";
 import { useEffect, useRef } from "react";
 import type { TrendMonth } from "../../_features/stats/types";
-import type { StatsChartMode } from "../../_stores/useStatsView";
+import type { StatsChartMode } from "../../_stores";
 import { formatMonthLabel } from "../../_lib/date";
 import {
   formatCompactNumber,
@@ -424,7 +424,7 @@ export default function TrendChart({
           const item = hit && stateRef.current?.items[hit.index];
           if (item) onSelectRef.current(item.month);
         },
-        onHover: (event, elements, chart) => {
+        onHover: (_event, elements, chart) => {
           chart.canvas.style.cursor = elements.length > 0 ? "pointer" : "";
         },
       },

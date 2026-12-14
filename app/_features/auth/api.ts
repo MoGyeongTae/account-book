@@ -8,7 +8,7 @@ import type { AuthCredentials, AuthMode, AuthResponse, Me } from "./types";
  * access 토큰은 응답 본문으로 받고, refresh 토큰은 서버가 httpOnly 쿠키(path=/api/auth)로 심는다.
  * 쿠키를 주고받도록 signup/login/refresh/logout에는 credentials: "include"를 쓴다.
  */
-export const AUTH_ENDPOINTS: Record<AuthMode, string> = {
+const AUTH_ENDPOINTS: Record<AuthMode, string> = {
   login: "/auth/login",
   signup: "/auth/signup",
 };

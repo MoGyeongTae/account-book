@@ -21,7 +21,7 @@ export const TYPE_OPTIONS = [
   { value: "income", label: "수입" },
 ] as const;
 
-export const CATEGORY_OPTIONS: Record<
+const CATEGORY_OPTIONS: Record<
   TransactionType,
   { value: string; label: string }[]
 > = {
@@ -41,14 +41,14 @@ export const DEFAULT_CATEGORY: Record<TransactionType, string> = {
 };
 
 /** 서버 CHECK 제약(1 ~ 1,000,000,000)과 같은 금액 범위. */
-export const MIN_AMOUNT = 1;
-export const MAX_AMOUNT = 1_000_000_000;
+const MIN_AMOUNT = 1;
+const MAX_AMOUNT = 1_000_000_000;
 /** 입력 자릿수 상한. 10억은 10자리라서 그보다 긴 입력은 받지 않는다. */
 const MAX_AMOUNT_DIGITS = String(MAX_AMOUNT).length;
 export const MEMO_MAX_LENGTH = 40;
 
 /** 입력값에서 숫자만 남긴다(앞자리 0 제거, 자릿수 상한). */
-export function toAmountDigits(raw: string) {
+function toAmountDigits(raw: string) {
   return raw
     .replace(/\D/g, "")
     .replace(/^0+(?=\d)/, "")

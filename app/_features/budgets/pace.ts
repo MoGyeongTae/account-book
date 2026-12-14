@@ -15,21 +15,18 @@
 
 import { type BudgetPeriod, diffDays, periodLength } from "./period";
 
-export type MonthTiming = "past" | "current" | "future";
+type MonthTiming = "past" | "current" | "future";
 export type BudgetStatus = "ok" | "fast" | "over" | "achieved";
 
 /** 예산 월 기간이 today(YYYY-MM-DD) 기준으로 지났는지, 진행 중인지, 아직 오지 않았는지 */
-export function getMonthTiming(
-  period: BudgetPeriod,
-  today: string,
-): MonthTiming {
+function getMonthTiming(period: BudgetPeriod, today: string): MonthTiming {
   if (period.to < today) return "past";
   if (period.from > today) return "future";
   return "current";
 }
 
 /** 기간의 경과율 (0 ~ 1) */
-export function elapsedRatio(period: BudgetPeriod, today: string) {
+function elapsedRatio(period: BudgetPeriod, today: string) {
   const timing = getMonthTiming(period, today);
   if (timing === "past") return 1;
   if (timing === "future") return 0;
@@ -37,16 +34,16 @@ export function elapsedRatio(period: BudgetPeriod, today: string) {
 }
 
 /** 사용률. 예산이 0 이하면 0 */
-export function usageRatio(spent: number, budget: number) {
+function usageRatio(spent: number, budget: number) {
   return budget > 0 ? Math.max(spent, 0) / budget : 0;
 }
 
 /** 표시용 퍼센트 정수. 버림이라 100% 미만은 100%로 보이지 않는다. */
-export function usagePercent(spent: number, budget: number) {
+function usagePercent(spent: number, budget: number) {
   return Math.floor(usageRatio(spent, budget) * 100);
 }
 
-export function getBudgetStatus(
+function getBudgetStatus(
   timing: MonthTiming,
   usage: number,
   elapsed: number,

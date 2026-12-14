@@ -5,7 +5,7 @@ export type AuthCredentials = {
   password: string;
 };
 
-export type AuthUser = { id: string; email: string };
+type AuthUser = { id: string; email: string };
 
 /** NestJS /api/auth 응답 본문. refresh 토큰은 본문이 아니라 httpOnly 쿠키로 온다. */
 export type AuthResponse = {

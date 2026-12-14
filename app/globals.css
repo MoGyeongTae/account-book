@@ -93,9 +93,7 @@
   --color-danger: var(--danger);
   --color-stack-1: var(--stack-1);
   --color-chart-expense: var(--chart-expense);
-  --color-chart-expense-muted: var(--chart-expense-muted);
   --color-chart-income: var(--chart-income);
-  --color-chart-income-muted: var(--chart-income-muted);
   --color-chart-budget: var(--chart-budget);
   --color-stats-canvas: var(--stats-canvas);
   --color-panel: var(--panel);
@@ -104,10 +102,6 @@
   --color-cat-transport: var(--cat-transport);
   --color-cat-medical: var(--cat-medical);
   --color-cat-subscription: var(--cat-subscription);
-
-  /* 기존 페이지 호환용 별칭 */
-  --color-background: var(--canvas);
-  --color-foreground: var(--fg);
 
   --font-sans:
     "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,

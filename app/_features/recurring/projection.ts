@@ -10,7 +10,7 @@
 import type { Transaction } from "../transactions/types";
 import type { RecurringRule } from "./types";
 
-export const VIRTUAL_ID_PREFIX = "recurring:";
+const VIRTUAL_ID_PREFIX = "recurring:";
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
@@ -37,7 +37,7 @@ function nextMonth(month: string) {
 }
 
 /** from ~ to 달 목록 (양 끝 포함) */
-export function monthsBetween(from: string, to: string) {
+function monthsBetween(from: string, to: string) {
   const months: string[] = [];
   for (let month = from; month <= to; month = nextMonth(month)) {
     months.push(month);
@@ -59,7 +59,7 @@ export function occurrenceKey(ruleId: string, month: string) {
   return `${ruleId}:${month}`;
 }
 
-export function virtualOccurrenceId(ruleId: string, month: string) {
+function virtualOccurrenceId(ruleId: string, month: string) {
   return `${VIRTUAL_ID_PREFIX}${ruleId}:${month}`;
 }
 

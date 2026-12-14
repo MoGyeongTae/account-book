@@ -12,7 +12,7 @@ import { isApiEnabled } from "../../_lib/apiClient";
  * 깜빡임과 /login ↔ / 왕복 루프를 막는다.
  */
 
-export function SessionLoading({ label }: { label: string }) {
+function SessionLoading({ label }: { label: string }) {
   return (
     <div
       role="status"

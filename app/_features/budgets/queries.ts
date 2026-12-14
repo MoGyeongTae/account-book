@@ -38,10 +38,9 @@ export function budgetSettingsQuery() {
   });
 }
 
-export function useMonthBudget(month: string, enabled = true) {
+export function useMonthBudget(month: string) {
   return useQuery({
     ...monthBudgetQuery(month),
-    enabled,
     placeholderData: keepPreviousData,
   });
 }

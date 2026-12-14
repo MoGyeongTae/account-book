@@ -49,7 +49,6 @@ import type { Transaction, TransactionInput } from "./types";
  * 목록과 요약에는 반복 규칙의 예정 항목(isRecurring, isUpcoming)이 함께 온다.
  * 목록은 늘 모든 항목(예정·고정 포함)을 받아 화면이 합계에서 뺄 항목을 흐리게 그리고,
  * 요약만 '고정 지출/수입 포함'을 끄면 includeRecurringExpense/Income=false로 받는다.
- * includeUpcoming은 쓰지 않는다(서버 기본 true).
  */
 
 // ── 목업 저장소 ──

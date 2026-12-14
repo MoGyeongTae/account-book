@@ -1,4 +1,5 @@
 import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { wait } from "../transactions/mockStore";
 import { mockBudgetRecords } from "./mockData";
 import { getMockCycleStartDay, setMockCycleStartDay } from "./mockSettings";
 import { isValidCycleStartDay, resolveBudgetPeriod } from "./period";
@@ -23,12 +24,6 @@ import {
 // ── 목업 저장소 ──
 // 서버와 같은 이월 규칙: 요청한 달 이하에서 가장 최근 기록을 쓴다.
 let records = new Map<string, number | null>(Object.entries(mockBudgetRecords));
-
-const MOCK_LATENCY_MS = 180;
-
-function wait(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function resolveMockBudget(month: string): Budget {
   const cycleStartDay = getMockCycleStartDay();
@@ -71,13 +66,13 @@ const mockRepository = {
     return resolveMockBudget(month);
   },
   async saveBudget(month: string, amount: number | null) {
-    await wait(MOCK_LATENCY_MS);
+    await wait();
     assertAmount(amount);
     records = new Map(records).set(month, amount);
     return resolveMockBudget(month);
   },
   async removeBudget(month: string) {
-    await wait(MOCK_LATENCY_MS);
+    await wait();
     const next = new Map(records);
     next.delete(month);
     records = next;
@@ -86,7 +81,7 @@ const mockRepository = {
     return { cycleStartDay: getMockCycleStartDay() };
   },
   async saveBudgetSettings(cycleStartDay: number): Promise<BudgetSettings> {
-    await wait(MOCK_LATENCY_MS);
+    await wait();
     if (!isValidCycleStartDay(cycleStartDay)) {
       throw new Error("예산 시작일은 1 ~ 28 사이의 정수여야 합니다.");
     }

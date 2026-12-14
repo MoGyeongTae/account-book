@@ -78,7 +78,7 @@ export function periodLength(period: BudgetPeriod) {
 }
 
 /** 2026-11-25 → "11.25" */
-export function formatPeriodDate(date: string) {
+function formatPeriodDate(date: string) {
   return `${date.slice(5, 7)}.${date.slice(8, 10)}`;
 }
 

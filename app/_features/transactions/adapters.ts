@@ -5,10 +5,8 @@ import {
 import type { BudgetPeriod } from "../budgets/period";
 import {
   type CategoryShare,
-  selectDailyTotals,
   selectExpenseByCategory,
   selectMonthSummary,
-  type Totals,
 } from "./selectors";
 import type { Transaction, TransactionInput, TransactionType } from "./types";
 
@@ -26,7 +24,7 @@ import type { Transaction, TransactionInput, TransactionType } from "./types";
  *     합계는 예산 시작일로 정한 예산 월 기간(period)으로 집계한다.
  * 프론트
  *   - 목록은 날짜 오름차순, 같은 날짜는 먼저 만든 것이 위(목업과 같은 순서).
- *   - 요약은 MonthSummaryModel(income/expense/balance, 카테고리 label/amount/ratio, 날짜별 합계).
+ *   - 요약은 MonthSummaryModel(income/expense/balance, 카테고리 label/amount/ratio, 예산 기간).
  */
 
 export type ServerTransaction = {
@@ -62,8 +60,6 @@ export type MonthSummaryModel = {
   balance: number;
   /** 지출 카테고리별 합계, 금액 내림차순 */
   expenseByCategory: CategoryShare[];
-  /** YYYY-MM-DD → 그날의 수입/지출 합계. 내역이 있는 날만 들어 있다. */
-  dailyTotals: Record<string, Totals>;
   /** 집계에 쓴 예산 시작일과 기간(양 끝 포함) */
   cycleStartDay: number;
   period: BudgetPeriod;
@@ -124,20 +120,11 @@ export function toMonthSummary(raw: ServerMonthlySummary): MonthSummaryModel {
   const expense = Number(raw.expenseTotal);
   const expenseByCategory = toExpenseByCategory(raw.byCategory, expense);
 
-  const dailyTotals: Record<string, Totals> = {};
-  for (const row of raw.byDate) {
-    dailyTotals[row.date.slice(0, 10)] = {
-      income: Number(row.income),
-      expense: Number(row.expense),
-    };
-  }
-
   return {
     income: Number(raw.incomeTotal),
     expense,
     balance: Number(raw.balance),
     expenseByCategory,
-    dailyTotals,
     cycleStartDay: raw.cycleStartDay,
     period: {
       from: raw.period.from.slice(0, 10),
@@ -155,7 +142,6 @@ export function summarizeTransactions(
   return {
     ...selectMonthSummary(transactions),
     expenseByCategory: selectExpenseByCategory(transactions),
-    dailyTotals: Object.fromEntries(selectDailyTotals(transactions)),
     cycleStartDay,
     period,
   };
