@@ -1,64 +1,189 @@
+"use client";
+
+import {
+  ArcElement,
+  Chart,
+  type ChartConfiguration,
+  DoughnutController,
+} from "chart.js";
+import { useEffect, useRef, useState } from "react";
 import type { ExpenseCategory } from "../../_constants/categories";
 import type { TrendMonth } from "../../_features/stats/types";
-import { formatWon } from "../../_lib/format";
-import { formatDeltaWon } from "./format";
+import type { CategoryShare } from "../../_features/transactions/selectors";
+import { formatCompactNumber, formatWon } from "../../_lib/format";
+import { type ThemeName, useThemeName } from "../theme/useThemeName";
+import { LoadingLabel, Skeleton } from "../ui/Skeleton";
+import { formatDeltaWon, formatRate, panelClassName } from "./format";
 
-type Row = {
-  category: ExpenseCategory;
-  label: string;
-  current: number;
-  previous: number;
+// 도넛에 필요한 것만 등록한다.
+Chart.register(DoughnutController, ArcElement);
+
+/** globals.css 카테고리 토큰(--cat-*) 이름과 Tailwind 클래스 */
+const CATEGORY_TOKEN: Record<ExpenseCategory, string> = {
+  FOOD: "food",
+  SHOPPING: "shopping",
+  TRANSPORT: "transport",
+  MEDICAL: "medical",
+  SUBSCRIPTION: "subscription",
+};
+const CATEGORY_DOT: Record<ExpenseCategory, string> = {
+  FOOD: "bg-cat-food",
+  SHOPPING: "bg-cat-shopping",
+  TRANSPORT: "bg-cat-transport",
+  MEDICAL: "bg-cat-medical",
+  SUBSCRIPTION: "bg-cat-subscription",
 };
 
-/** 이번 달 금액 내림차순, 같으면 지난달 금액 내림차순 */
+type Palette = {
+  categories: Record<ExpenseCategory, string>;
+  panel: string;
+  empty: string;
+};
+
+function readPalette(): Palette {
+  const style = getComputedStyle(document.documentElement);
+  const read = (name: string) => style.getPropertyValue(name).trim();
+  const categories = {} as Record<ExpenseCategory, string>;
+  for (const [category, token] of Object.entries(CATEGORY_TOKEN)) {
+    categories[category as ExpenseCategory] = read(`--cat-${token}`);
+  }
+  return { categories, panel: read("--panel"), empty: read("--surface-hover") };
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** 도넛 조각 색·데이터를 제자리에서 바꾼다. 원본 설정(평범한 객체)에만 쓴다. */
+function applyShares(
+  chart: Chart<"doughnut">,
+  shares: CategoryShare[],
+  palette: Palette,
+) {
+  const isEmpty = shares.length === 0;
+  const [dataset] = chart.data.datasets;
+  chart.data.labels = isEmpty ? [""] : shares.map((share) => share.label);
+  dataset.data = isEmpty ? [1] : shares.map((share) => share.amount);
+  dataset.backgroundColor = isEmpty
+    ? [palette.empty]
+    : shares.map((share) => palette.categories[share.category]);
+  dataset.hoverBackgroundColor = dataset.backgroundColor;
+  dataset.borderColor = palette.panel;
+  dataset.hoverBorderColor = palette.panel;
+  dataset.borderWidth = isEmpty ? 0 : 2;
+  dataset.borderRadius = isEmpty ? 0 : 4;
+  dataset.hoverOffset = isEmpty ? 0 : 5;
+  // chart.options(Proxy)를 펼쳐 넣지 않는다. 원본 설정에 평범한 값만 쓴다.
+  const options = chart.config.options!;
+  options.cutout = "72%";
+  options.layout = { padding: 6 };
+}
+
+type Row = CategoryShare & {
+  /** 이전 달 같은 카테고리 금액. 창의 첫 달이면 undefined */
+  previous: number | undefined;
+};
+
 function buildRows(current: TrendMonth, previous: TrendMonth | undefined) {
-  const rows = new Map<ExpenseCategory, Row>();
-  for (const share of current.expenseByCategory) {
-    rows.set(share.category, {
-      category: share.category,
-      label: share.label,
-      current: share.amount,
-      previous: 0,
-    });
-  }
-  for (const share of previous?.expenseByCategory ?? []) {
-    const row = rows.get(share.category);
-    if (row) row.previous = share.amount;
-    else
-      rows.set(share.category, {
-        category: share.category,
-        label: share.label,
-        current: 0,
-        previous: share.amount,
-      });
-  }
-  return [...rows.values()].sort(
-    (a, b) => b.current - a.current || b.previous - a.previous,
-  );
+  return current.expenseByCategory.map<Row>((share) => ({
+    ...share,
+    previous: previous
+      ? (previous.expenseByCategory.find(
+          (item) => item.category === share.category,
+        )?.amount ?? 0)
+      : undefined,
+  }));
 }
 
-function MiniBar({
-  value,
-  max,
-  className,
+function Doughnut({
+  shares,
+  activeIndex,
+  onActiveChange,
+  chartRef,
 }: {
-  value: number;
-  max: number;
-  className: string;
+  shares: CategoryShare[];
+  activeIndex: number | null;
+  onActiveChange: (index: number | null) => void;
+  chartRef: React.RefObject<Chart<"doughnut"> | null>;
 }) {
-  const width = max > 0 ? (value / max) * 100 : 0;
-  return (
-    <span className="block h-1.5 w-full">
-      <span
-        className={`block h-full rounded-full ${className}`}
-        // 0이 아니면 아주 작아도 보이게 최소 2px.
-        style={{ width: value > 0 ? `max(2px, ${width}%)` : 0 }}
-      />
-    </span>
-  );
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const theme = useThemeName();
+  const onActiveRef = useRef(onActiveChange);
+  const emptyRef = useRef(shares.length === 0);
+  const appliedRef = useRef<{ dataKey: string; theme: ThemeName } | null>(null);
+
+  useEffect(() => {
+    onActiveRef.current = onActiveChange;
+  }, [onActiveChange]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const config: ChartConfiguration<"doughnut"> = {
+      type: "doughnut",
+      data: { labels: [], datasets: [{ data: [] }] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "72%",
+        animation: prefersReducedMotion()
+          ? false
+          : { duration: 240, easing: "easeOutCubic" },
+        transitions: {
+          resize: { animation: { duration: 0 } },
+          active: { animation: { duration: 120 } },
+        },
+        plugins: { tooltip: { enabled: false }, legend: { display: false } },
+        onHover: (_event, elements, chart) => {
+          if (emptyRef.current) return;
+          const index = elements[0]?.index ?? null;
+          chart.canvas.style.cursor = index === null ? "" : "pointer";
+          onActiveRef.current(index);
+        },
+      },
+    };
+    const chart = new Chart(canvas, config);
+    chartRef.current = chart;
+    return () => {
+      chart.destroy();
+      chartRef.current = null;
+      appliedRef.current = null;
+    };
+  }, [chartRef]);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    emptyRef.current = shares.length === 0;
+    const dataKey = shares
+      .map((share) => `${share.category}:${share.amount}`)
+      .join(",");
+    const previous = appliedRef.current;
+    appliedRef.current = { dataKey, theme };
+    applyShares(chart, shares, readPalette());
+    if (!previous || previous.theme !== theme) chart.update("none");
+    else if (previous.dataKey !== dataKey) {
+      chart.setActiveElements([]);
+      chart.update(prefersReducedMotion() ? "none" : undefined);
+    }
+  }, [shares, theme, chartRef]);
+
+  // 범례에서 고른 조각을 차트에도 강조한다(차트 위 호버는 Chart.js가 직접 처리).
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || shares.length === 0) return;
+    const current = chart.getActiveElements()[0]?.index ?? null;
+    if (current === activeIndex) return;
+    chart.setActiveElements(
+      activeIndex === null ? [] : [{ datasetIndex: 0, index: activeIndex }],
+    );
+    chart.update();
+  }, [activeIndex, shares, chartRef]);
+
+  return <canvas ref={canvasRef} aria-hidden="true" />;
 }
 
-/** 카테고리별 지출: 선택한 달 vs 지난달. 1px 구분선 안의 왼쪽 칸. */
+/** 카테고리별 지출: 선택한 달 도넛 + 범례(금액·비중·지난달 대비). */
 export default function CategoryComparison({
   monthLabel,
   previousLabel,
@@ -70,16 +195,31 @@ export default function CategoryComparison({
   current: TrendMonth | undefined;
   previous: TrendMonth | undefined;
 }) {
-  const rows = current ? buildRows(current, previous) : [];
-  const max = rows.reduce(
-    (value, row) => Math.max(value, row.current, row.previous),
-    0,
+  const [active, setActive] = useState<{ month: string; index: number } | null>(
+    null,
   );
+  const chartRef = useRef<Chart<"doughnut"> | null>(null);
+  const rows = current ? buildRows(current, previous) : [];
+  const total = current?.expense ?? 0;
+  // 달이 바뀌면 이전 달의 강조는 버린다.
+  const activeIndex =
+    active && active.month === current?.month && rows[active.index]
+      ? active.index
+      : null;
+  const activeRow = activeIndex === null ? undefined : rows[activeIndex];
+  const setActiveIndex = (index: number | null) => {
+    if (!current) return;
+    setActive((value) => {
+      if (index === null) return value === null ? value : null;
+      if (value?.month === current.month && value.index === index) return value;
+      return { month: current.month, index };
+    });
+  };
 
   return (
     <section
       aria-labelledby="category-comparison-title"
-      className="min-w-0 px-4 py-4 md:px-6 md:py-5"
+      className={`${panelClassName} @container flex h-full min-w-0 flex-col p-4 md:p-5`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2
@@ -88,91 +228,141 @@ export default function CategoryComparison({
         >
           카테고리별 지출
         </h2>
-        <div className="flex items-center gap-3 text-[12px] text-fg-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-3 rounded-full bg-chart-expense"
-            />
-            {monthLabel}
-          </span>
-          {previous && (
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-3 rounded-full bg-chart-expense-muted"
-              />
-              {previousLabel}
-            </span>
-          )}
-        </div>
+        <span className="text-[12px] text-fg-muted">
+          {previous ? `${previousLabel} 대비` : "이전 달 비교 없음"}
+        </span>
       </div>
 
       {!current ? (
-        <p className="mt-3 text-[13px] text-fg-muted">불러오는 중…</p>
-      ) : rows.length === 0 ? (
-        <p className="mt-3 text-[13px] text-fg-muted">
-          {previous
-            ? `${monthLabel}과 ${previousLabel} 모두 지출 내역이 없습니다.`
-            : `${monthLabel} 지출 내역이 없습니다.`}
-        </p>
+        <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-5 @[30rem]:flex-row">
+          <span className="relative size-[180px] shrink-0">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 animate-pulse rounded-full border-[22px] border-surface-hover motion-reduce:animate-none"
+            />
+          </span>
+          <div className="flex w-full flex-col gap-3">
+            {[0, 1, 2, 3].map((key) => (
+              <div key={key} className="flex items-center gap-2.5">
+                <Skeleton className="size-2.5 rounded-full" />
+                <Skeleton className="h-4 w-14" />
+                <Skeleton className="ml-auto h-4 w-20" />
+                <Skeleton className="h-4 w-10" />
+              </div>
+            ))}
+          </div>
+          <LoadingLabel />
+        </div>
       ) : (
-        <>
-          {!previous && (
-            <p className="mt-2 text-[12px] text-fg-muted">
-              이전 달이 이 기간 밖이라 {monthLabel}만 보여 줍니다.
+        <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-5 @[30rem]:flex-row">
+          <div className="relative size-[180px] shrink-0">
+            <Doughnut
+              shares={current.expenseByCategory}
+              activeIndex={activeIndex}
+              onActiveChange={setActiveIndex}
+              chartRef={chartRef}
+            />
+            <div
+              aria-live="polite"
+              className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center"
+            >
+              {rows.length === 0 ? (
+                <>
+                  <span className="text-[12px] text-fg-muted">
+                    {monthLabel} 총 지출
+                  </span>
+                  <span className="mt-0.5 text-[18px] font-semibold tabular-nums">
+                    0원
+                  </span>
+                </>
+              ) : activeRow ? (
+                <>
+                  <span className="max-w-full truncate text-[12px] text-fg-secondary">
+                    {activeRow.label}
+                  </span>
+                  <span className="mt-0.5 max-w-full truncate text-[15px] font-semibold tabular-nums">
+                    {formatWon(activeRow.amount)}
+                  </span>
+                  <span className="mt-0.5 text-[11.5px] text-fg-muted tabular-nums">
+                    전체의 {formatRate(activeRow.ratio)}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-[12px] text-fg-muted">
+                    {monthLabel} 총 지출
+                  </span>
+                  <span className="mt-0.5 text-[20px] font-semibold tracking-tight tabular-nums">
+                    {formatCompactNumber(total)}원
+                  </span>
+                  <span className="mt-0.5 text-[11.5px] text-fg-muted tabular-nums">
+                    {rows.length}개 카테고리
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {rows.length === 0 ? (
+            <p className="w-full text-center text-[13px] text-fg-muted @[30rem]:text-left">
+              {monthLabel} 지출 내역이 없습니다.
             </p>
-          )}
-          <ul className="mt-3 flex flex-col gap-3">
-            {rows.map((row) => {
-              const delta = row.current - row.previous;
-              return (
-                <li
-                  key={row.category}
-                  className="grid grid-cols-[2.75rem_minmax(0,1fr)_auto_4.75rem] items-center gap-x-3 text-[13px]"
-                >
-                  <span className="truncate text-fg">{row.label}</span>
-                  <span className="flex flex-col gap-1" aria-hidden="true">
-                    <MiniBar
-                      value={row.current}
-                      max={max}
-                      className="bg-chart-expense"
-                    />
-                    {previous && (
-                      <MiniBar
-                        value={row.previous}
-                        max={max}
-                        className="bg-chart-expense-muted"
+          ) : (
+            <ul
+              className="flex w-full min-w-0 flex-col"
+              onMouseLeave={() => setActiveIndex(null)}
+            >
+              {rows.map((row, index) => {
+                const isActive = index === activeIndex;
+                const delta =
+                  row.previous === undefined
+                    ? undefined
+                    : row.amount - row.previous;
+                return (
+                  <li key={row.category}>
+                    <button
+                      type="button"
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onFocus={() => setActiveIndex(index)}
+                      onBlur={() => setActiveIndex(null)}
+                      aria-label={`${row.label} ${formatWon(row.amount)}, 전체의 ${formatRate(row.ratio)}${
+                        delta === undefined
+                          ? ""
+                          : `, ${previousLabel} 대비 ${formatDeltaWon(delta)}`
+                      }`}
+                      className={`-mx-2 grid w-[calc(100%+1rem)] grid-cols-[auto_minmax(0,1fr)_auto_3rem_5.5rem] items-center gap-x-2.5 rounded-md px-2 py-2 text-left text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg motion-reduce:transition-none ${
+                        isActive ? "bg-surface-hover" : ""
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`size-2.5 rounded-full ${CATEGORY_DOT[row.category]}`}
                       />
-                    )}
-                  </span>
-                  <span className="flex flex-col items-end leading-4 tabular-nums">
-                    <span className="text-fg">
-                      <span className="sr-only">{monthLabel} </span>
-                      {formatWon(row.current)}
-                    </span>
-                    {previous && (
-                      <span className="mt-0.5 text-[12px] text-fg-muted">
-                        <span className="sr-only">{previousLabel} </span>
-                        {formatWon(row.previous)}
+                      <span className="truncate text-fg">{row.label}</span>
+                      <span className="text-right text-fg tabular-nums">
+                        {formatWon(row.amount)}
                       </span>
-                    )}
-                  </span>
-                  <span className="text-right text-[12px] whitespace-nowrap text-fg-secondary tabular-nums">
-                    {previous ? (
-                      <>
-                        <span className="sr-only">증감 </span>
-                        {formatDeltaWon(delta)}
-                      </>
-                    ) : (
-                      <span className="text-fg-muted">—</span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+                      <span className="text-right text-fg-muted tabular-nums">
+                        {formatRate(row.ratio)}
+                      </span>
+                      <span
+                        className={`text-right text-[12px] whitespace-nowrap tabular-nums ${
+                          delta === undefined || delta === 0
+                            ? "text-fg-muted"
+                            : delta > 0
+                              ? "text-expense"
+                              : "text-income"
+                        }`}
+                      >
+                        {delta === undefined ? "-" : formatDeltaWon(delta)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       )}
     </section>
   );

@@ -17,6 +17,7 @@ import {
 import { formatDayTitle } from "../../_lib/date";
 import { formatWon } from "../../_lib/format";
 import { useTransactionDrawer } from "../../_stores";
+import { LoadingLabel, Skeleton } from "../ui/Skeleton";
 
 /** 정기 내역이면 조용한 보조 라벨. 아직 오지 않은 예정 항목은 '예정'. */
 function recurringLabel(transaction: Transaction) {
@@ -76,9 +77,23 @@ export default function DayInspector({
 
       <div className="px-4 pb-2 md:px-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-0">
         {isLoading ? (
-          <p className="border-t border-line-subtle py-6 text-[13px] text-fg-muted">
-            불러오는 중…
-          </p>
+          <div>
+            <ul className="border-t border-line-subtle">
+              {[0, 1, 2].map((key) => (
+                <li
+                  key={key}
+                  className="flex items-center justify-between gap-3 border-b border-line-subtle py-3"
+                >
+                  <span className="flex flex-col gap-1.5">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-3 w-16" />
+                  </span>
+                  <Skeleton className="h-4 w-20" />
+                </li>
+              ))}
+            </ul>
+            <LoadingLabel />
+          </div>
         ) : dayTransactions.length === 0 ? (
           <p className="border-t border-line-subtle py-6 text-[13px] text-fg-muted">
             이 날의 내역이 없습니다.

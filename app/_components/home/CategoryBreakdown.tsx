@@ -1,5 +1,6 @@
 import type { MonthSummaryModel } from "../../_features/transactions/adapters";
 import { formatPercent, formatWon } from "../../_lib/format";
+import { LoadingLabel, Skeleton } from "../ui/Skeleton";
 
 // 비중 순위별 4단계 톤. 5위 이하는 마지막 톤을 공유한다.
 const STACK_TONES = ["bg-stack-1", "bg-stack-2", "bg-stack-3", "bg-stack-4"];
@@ -34,7 +35,20 @@ export default function CategoryBreakdown({
       </div>
 
       {!summary ? (
-        <p className="mt-3 text-[13px] text-fg-muted">불러오는 중…</p>
+        <div>
+          <Skeleton className="mt-3 h-2 w-full rounded-sm" />
+          <ul className="mt-3">
+            {[0, 1, 2, 3].map((key) => (
+              <li key={key} className="flex items-center gap-2.5 py-2">
+                <Skeleton className="size-2 rounded-[2px]" />
+                <Skeleton className="h-3.5 w-12" />
+                <Skeleton className="ml-auto h-3.5 w-20" />
+                <Skeleton className="h-3.5 w-10" />
+              </li>
+            ))}
+          </ul>
+          <LoadingLabel />
+        </div>
       ) : shares.length === 0 ? (
         <p className="mt-3 text-[13px] text-fg-muted">
           {Number(month.slice(5))}월 지출 내역이 없습니다.

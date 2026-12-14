@@ -5,7 +5,7 @@ import { useRecurringRules } from "../../_features/recurring/queries";
 import { useRecurringDrawer } from "../../_stores";
 import { useDialogFocus } from "../ui/useDialogFocus";
 import RecurringRuleForm from "./RecurringRuleForm";
-import RecurringRuleList from "./RecurringRuleList";
+import RecurringRuleList, { RuleListSkeleton } from "./RecurringRuleList";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -91,13 +91,15 @@ export default function RecurringDrawer() {
       />
     );
   } else {
-    body = (
+    body = rulesQuery.isPending ? (
+      <div className="px-4 lg:px-6">
+        <RuleListSkeleton />
+      </div>
+    ) : (
       <p className="px-4 py-6 text-[13px] text-fg-muted lg:px-6">
-        {rulesQuery.isPending
-          ? "불러오는 중…"
-          : rulesQuery.isError
-            ? rulesQuery.error.message
-            : "정기 내역을 찾지 못했어요. 이미 삭제되었을 수 있어요."}
+        {rulesQuery.isError
+          ? rulesQuery.error.message
+          : "정기 내역을 찾지 못했어요. 이미 삭제되었을 수 있어요."}
       </p>
     );
   }

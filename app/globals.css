@@ -33,6 +33,15 @@
   --chart-budget: #c28229;
   --chart-budget-bg: rgba(194, 130, 41, 0.1);
   --chart-grid: rgba(17, 24, 39, 0.06);
+  /* 통계 대시보드: 옅은 바탕 + 평평한 패널 */
+  --stats-canvas: #f5f6f8;
+  --panel: #ffffff;
+  /* 지출 카테고리 팔레트(도넛·범례). 캔버스 차트도 이 값을 읽는다. */
+  --cat-food: #e05a47;
+  --cat-shopping: #d48a45;
+  --cat-transport: #4c7a96;
+  --cat-medical: #2e8b78;
+  --cat-subscription: #8b7ba8;
 }
 
 [data-theme="dark"] {
@@ -64,6 +73,13 @@
   --chart-budget: #e0a44b;
   --chart-budget-bg: rgba(224, 164, 75, 0.16);
   --chart-grid: rgba(255, 255, 255, 0.06);
+  --stats-canvas: #090a0d;
+  --panel: #111318;
+  --cat-food: #f07563;
+  --cat-shopping: #e3a25d;
+  --cat-transport: #6ca0bf;
+  --cat-medical: #48b89f;
+  --cat-subscription: #a697c4;
 }
 
 @theme inline {
@@ -90,6 +106,13 @@
   --color-chart-income: var(--chart-income);
   --color-chart-income-muted: var(--chart-income-muted);
   --color-chart-budget: var(--chart-budget);
+  --color-stats-canvas: var(--stats-canvas);
+  --color-panel: var(--panel);
+  --color-cat-food: var(--cat-food);
+  --color-cat-shopping: var(--cat-shopping);
+  --color-cat-transport: var(--cat-transport);
+  --color-cat-medical: var(--cat-medical);
+  --color-cat-subscription: var(--cat-subscription);
 
   /* 기존 페이지 호환용 별칭 */
   --color-background: var(--canvas);

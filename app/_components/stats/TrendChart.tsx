@@ -40,6 +40,7 @@ type Palette = {
   fgSecondary: string;
   fgMuted: string;
   canvas: string;
+  panel: string;
   line: string;
 };
 
@@ -61,6 +62,7 @@ function readPalette(): Palette {
     fgSecondary: read("--fg-secondary"),
     fgMuted: read("--fg-muted"),
     canvas: read("--canvas"),
+    panel: read("--panel"),
     line: read("--line"),
   };
 }
@@ -270,7 +272,7 @@ export default function TrendChart({
           // 예산 점선이 글자를 지나가도 읽히도록 배경색으로 살짝 덮는다.
           const width = ctx.measureText(text).width + 4;
           const fill = ctx.fillStyle;
-          ctx.fillStyle = state.palette.canvas;
+          ctx.fillStyle = state.palette.panel;
           ctx.fillRect(bar.x - width / 2, bar.y - 18, width, 13);
           ctx.fillStyle = fill;
           ctx.fillText(text, bar.x, bar.y - 5);
@@ -407,7 +409,7 @@ export default function TrendChart({
               },
               footer: (tooltipItems) => {
                 const item = stateRef.current?.items[tooltipItems[0].dataIndex];
-                return item ? `순저축 ${formatSignedWon(item.balance)}` : "";
+                return item ? `합산 ${formatSignedWon(item.balance)}` : "";
               },
             },
           },
@@ -498,7 +500,7 @@ export default function TrendChart({
           move(1);
         }
       }}
-      className="relative h-[220px] w-full rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fg md:h-[260px] lg:h-[280px]"
+      className="absolute inset-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fg"
     >
       <canvas ref={canvasRef} aria-hidden="true" />
     </div>

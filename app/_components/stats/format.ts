@@ -35,3 +35,23 @@ export function describeChange(current: number, previous: number | undefined) {
   const sign = delta > 0 ? "+" : "-";
   return `지난달 대비 ${formatDeltaWon(delta)} (${sign}${formatRate(Math.abs(delta) / previous)})`;
 }
+
+/** 통계 대시보드 패널: 평평한 카드(그림자 없음) */
+export const panelClassName = "rounded-xl border border-line bg-panel";
+
+/** 칩 톤. good/bad는 '좋은 변화/나쁜 변화'이고, 색은 수입(초록)/지출(빨강)을 빌린다. */
+export type ChipTone = "good" | "bad" | "neutral";
+
+export const chipToneClassName: Record<ChipTone, string> = {
+  good: "bg-income/10 text-income",
+  bad: "bg-expense/10 text-expense",
+  neutral: "bg-surface-hover text-fg-secondary",
+};
+
+/** 증감 비율 칩 문구 "+5.2%" / "-8.6%" / "0%". 지난달이 0이면 비율이 없어 null. */
+export function formatChangeRate(current: number, previous: number) {
+  if (previous === 0) return null;
+  const delta = current - previous;
+  if (delta === 0) return "0%";
+  return `${delta > 0 ? "+" : "-"}${formatRate(Math.abs(delta) / previous)}`;
+}
