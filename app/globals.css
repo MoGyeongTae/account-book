@@ -20,9 +20,6 @@
   --caution: #a8661c;
   --danger: #c93b42;
   --stack-1: #3b4659;
-  --stack-2: #64748b;
-  --stack-3: #94a3b8;
-  --stack-4: #cbd5e1;
   /* 통계 차트 팔레트 A(테라코타 코랄 / 세이지). 캔버스 차트도 이 값을 읽는다. */
   --chart-expense: #e05a47;
   --chart-expense-muted: #e8dcd8;
@@ -61,9 +58,6 @@
   --caution: #d6a35c;
   --danger: #f0757c;
   --stack-1: #94a3b8;
-  --stack-2: #64748b;
-  --stack-3: #475569;
-  --stack-4: #334155;
   --chart-expense: #f07563;
   --chart-expense-muted: #352b2b;
   --chart-expense-hover: #4c3b3a;
@@ -98,9 +92,6 @@
   --color-caution: var(--caution);
   --color-danger: var(--danger);
   --color-stack-1: var(--stack-1);
-  --color-stack-2: var(--stack-2);
-  --color-stack-3: var(--stack-3);
-  --color-stack-4: var(--stack-4);
   --color-chart-expense: var(--chart-expense);
   --color-chart-expense-muted: var(--chart-expense-muted);
   --color-chart-income: var(--chart-income);

@@ -8,6 +8,10 @@ import {
 } from "chart.js";
 import { useEffect, useRef, useState } from "react";
 import type { ExpenseCategory } from "../../_constants/categories";
+import {
+  categoryDotClassName,
+  expenseCategoryColor,
+} from "../../_constants/categoryColors";
 import type { TrendMonth } from "../../_features/stats/types";
 import type { CategoryShare } from "../../_features/transactions/selectors";
 import { formatCompactNumber, formatWon } from "../../_lib/format";
@@ -17,22 +21,6 @@ import { formatDeltaWon, formatRate, panelClassName } from "./format";
 
 // 도넛에 필요한 것만 등록한다.
 Chart.register(DoughnutController, ArcElement);
-
-/** globals.css 카테고리 토큰(--cat-*) 이름과 Tailwind 클래스 */
-const CATEGORY_TOKEN: Record<ExpenseCategory, string> = {
-  FOOD: "food",
-  SHOPPING: "shopping",
-  TRANSPORT: "transport",
-  MEDICAL: "medical",
-  SUBSCRIPTION: "subscription",
-};
-const CATEGORY_DOT: Record<ExpenseCategory, string> = {
-  FOOD: "bg-cat-food",
-  SHOPPING: "bg-cat-shopping",
-  TRANSPORT: "bg-cat-transport",
-  MEDICAL: "bg-cat-medical",
-  SUBSCRIPTION: "bg-cat-subscription",
-};
 
 type Palette = {
   categories: Record<ExpenseCategory, string>;
@@ -44,8 +32,8 @@ function readPalette(): Palette {
   const style = getComputedStyle(document.documentElement);
   const read = (name: string) => style.getPropertyValue(name).trim();
   const categories = {} as Record<ExpenseCategory, string>;
-  for (const [category, token] of Object.entries(CATEGORY_TOKEN)) {
-    categories[category as ExpenseCategory] = read(`--cat-${token}`);
+  for (const [category, color] of Object.entries(expenseCategoryColor)) {
+    categories[category as ExpenseCategory] = read(color.cssVar);
   }
   return { categories, panel: read("--panel"), empty: read("--surface-hover") };
 }
@@ -336,7 +324,7 @@ export default function CategoryComparison({
                     >
                       <span
                         aria-hidden="true"
-                        className={`size-2.5 rounded-full ${CATEGORY_DOT[row.category]}`}
+                        className={`${categoryDotClassName} ${expenseCategoryColor[row.category].bgClass}`}
                       />
                       <span className="truncate text-fg">{row.label}</span>
                       <span className="text-right text-fg tabular-nums">
