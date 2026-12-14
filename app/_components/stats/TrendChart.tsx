@@ -500,7 +500,7 @@ export default function TrendChart({
           move(1);
         }
       }}
-      className="relative h-[220px] w-full rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fg md:h-[260px] lg:h-[280px]"
+      className="absolute inset-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fg"
     >
       <canvas ref={canvasRef} aria-hidden="true" />
     </div>

@@ -6,9 +6,9 @@ import { formatMonthRange, panelClassName } from "./format";
 
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5 text-[13px]">
+    <div className="flex min-w-0 items-baseline justify-between gap-4 py-2.5 text-[13px] lg:flex-col lg:justify-center lg:gap-1 lg:px-5 lg:py-1 lg:first:pl-0">
       <dt className="shrink-0 text-fg-secondary">{label}</dt>
-      <dd className="min-w-0 truncate text-right font-medium text-fg tabular-nums">
+      <dd className="max-w-full min-w-0 truncate text-right font-medium text-fg tabular-nums lg:text-left lg:text-[15px] lg:font-semibold">
         {value}
       </dd>
     </div>
@@ -70,7 +70,7 @@ function BudgetUsage({
   );
 }
 
-/** 최근 6개월 하이라이트 3줄 + 선택한 달 예산 사용률. 해석이나 조언 문구는 넣지 않는다. */
+/** 최근 6개월 하이라이트 3개 + 선택한 달 예산 사용률(lg+는 한 줄 4칸). 해석이나 조언 문구는 넣지 않는다. */
 export default function TrendFacts({
   trend,
   monthLabel,
@@ -102,17 +102,17 @@ export default function TrendFacts({
         )}
       </div>
       {!stats || !current ? (
-        <div className="mt-2 flex flex-1 flex-col">
+        <div className="mt-2 flex flex-1 flex-col lg:mt-3 lg:grid lg:grid-cols-4 lg:items-center lg:gap-4">
           {[0, 1, 2].map((key) => (
             <div
               key={key}
-              className="flex items-center justify-between gap-4 py-3"
+              className="flex items-center justify-between gap-4 py-3 lg:flex-col lg:items-start lg:gap-2 lg:py-1"
             >
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-4 w-32" />
             </div>
           ))}
-          <div className="mt-auto rounded-lg bg-surface p-3.5 pt-3">
+          <div className="mt-auto rounded-lg bg-surface p-3.5 pt-3 lg:mt-0">
             <div className="flex justify-between">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-4 w-10" />
@@ -123,8 +123,8 @@ export default function TrendFacts({
           <LoadingLabel />
         </div>
       ) : (
-        <>
-          <dl className="mt-1.5 mb-3 divide-y divide-line-subtle">
+        <div className="flex flex-1 flex-col lg:mt-3 lg:grid lg:grid-cols-4 lg:items-center lg:gap-4">
+          <dl className="mt-1.5 mb-3 divide-y divide-line-subtle lg:col-span-3 lg:m-0 lg:grid lg:grid-cols-3 lg:divide-x lg:divide-y-0">
             <Fact
               label="가장 많이 쓴 달"
               value={
@@ -150,10 +150,10 @@ export default function TrendFacts({
               }
             />
           </dl>
-          <div className="mt-auto rounded-lg bg-surface p-3.5 pt-3">
+          <div className="mt-auto rounded-lg bg-surface p-3.5 pt-3 lg:mt-0">
             <BudgetUsage monthLabel={monthLabel} current={current} />
           </div>
-        </>
+        </div>
       )}
     </section>
   );

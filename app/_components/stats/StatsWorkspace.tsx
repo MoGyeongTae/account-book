@@ -116,104 +116,112 @@ export default function StatsWorkspace() {
           averageExpense={trend?.stats.averageExpense}
         />
 
-        <section
-          aria-labelledby="trend-chart-title"
-          className={`${panelClassName} px-4 pt-4 pb-3 md:px-5 md:pt-5 md:pb-4`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div className="flex min-w-0 items-baseline gap-2">
-              <h2 id="trend-chart-title" className="text-[15px] font-semibold">
-                월별 추이
-              </h2>
-              {items.length > 0 && (
-                <span className="text-[12px] text-fg-muted tabular-nums">
-                  {formatMonthRange(
-                    items[0].month,
-                    items[items.length - 1].month,
-                  )}
+        {/* lg+: 월별 추이 | 카테고리별 지출 한 줄, 같은 높이. 그보다 좁으면 위아래로 */}
+        <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-[1.25fr_1fr]">
+          <section
+            aria-labelledby="trend-chart-title"
+            className={`${panelClassName} flex h-full min-w-0 flex-col px-4 pt-4 pb-3 md:px-5 md:pt-5 md:pb-4`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="flex min-w-0 items-baseline gap-2">
+                <h2
+                  id="trend-chart-title"
+                  className="text-[15px] font-semibold"
+                >
+                  월별 추이
+                </h2>
+                {items.length > 0 && (
+                  <span className="text-[12px] text-fg-muted tabular-nums">
+                    {formatMonthRange(
+                      items[0].month,
+                      items[items.length - 1].month,
+                    )}
+                  </span>
+                )}
+              </div>
+              <div className="w-[11.5rem]">
+                <SegmentedControl
+                  name="stats-chart-mode"
+                  legend="차트 구성"
+                  value={chartMode}
+                  options={CHART_MODES}
+                  onChange={setChartMode}
+                />
+              </div>
+            </div>
+            <div className="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-fg-muted">
+              <LegendSwatch className="bg-chart-expense" label="지출" />
+              {chartMode === "both" && (
+                <LegendSwatch className="bg-chart-income" label="수입" />
+              )}
+              {hasBudget && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="w-3 border-t border-dashed border-chart-budget"
+                  />
+                  {monthLabel} 예산
                 </span>
               )}
+              <span className="ml-auto">막대를 눌러 달 선택</span>
             </div>
-            <div className="w-[11.5rem]">
-              <SegmentedControl
-                name="stats-chart-mode"
-                legend="차트 구성"
-                value={chartMode}
-                options={CHART_MODES}
-                onChange={setChartMode}
-              />
-            </div>
-          </div>
-          <div className="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-fg-muted">
-            <LegendSwatch className="bg-chart-expense" label="지출" />
-            {chartMode === "both" && (
-              <LegendSwatch className="bg-chart-income" label="수입" />
-            )}
-            {hasBudget && (
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="w-3 border-t border-dashed border-chart-budget"
+
+            {/* 차트는 패널 높이를 채운다(옆 패널이 더 높으면 함께 늘어난다). */}
+            <div className="relative min-h-[220px] flex-1 md:min-h-[260px] lg:min-h-[280px]">
+              {items.length > 0 ? (
+                <TrendChart
+                  items={items}
+                  selectedIndex={selectedIndex}
+                  mode={chartMode}
+                  onSelect={selectMonth}
                 />
-                {monthLabel} 예산
-              </span>
-            )}
-            <span className="ml-auto">막대를 눌러 달 선택</span>
-          </div>
+              ) : (
+                <>
+                  <Skeleton className="absolute inset-0 rounded-md" />
+                  <LoadingLabel />
+                </>
+              )}
+            </div>
 
-          {items.length > 0 ? (
-            <TrendChart
-              items={items}
-              selectedIndex={selectedIndex}
-              mode={chartMode}
-              onSelect={selectMonth}
-            />
-          ) : (
-            <>
-              <Skeleton className="h-[220px] rounded-md md:h-[260px] lg:h-[280px]" />
-              <LoadingLabel />
-            </>
-          )}
-
-          {/* 스크린 리더용 표 */}
-          {items.length > 0 && (
-            <table className="sr-only">
-              <caption>월별 지출·수입·예산</caption>
-              <thead>
-                <tr>
-                  <th scope="col">달</th>
-                  <th scope="col">지출</th>
-                  <th scope="col">수입</th>
-                  <th scope="col">예산</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.month}>
-                    <th scope="row">{formatMonthLabel(item.month)}</th>
-                    <td>{formatWon(item.expense)}</td>
-                    <td>{formatWon(item.income)}</td>
-                    <td>
-                      {item.budgetAmount === null
-                        ? "미설정"
-                        : formatWon(item.budgetAmount)}
-                    </td>
+            {/* 스크린 리더용 표 */}
+            {items.length > 0 && (
+              <table className="sr-only">
+                <caption>월별 지출·수입·예산</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">달</th>
+                    <th scope="col">지출</th>
+                    <th scope="col">수입</th>
+                    <th scope="col">예산</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.month}>
+                      <th scope="row">{formatMonthLabel(item.month)}</th>
+                      <td>{formatWon(item.expense)}</td>
+                      <td>{formatWon(item.income)}</td>
+                      <td>
+                        {item.budgetAmount === null
+                          ? "미설정"
+                          : formatWon(item.budgetAmount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
 
-        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[1.45fr_0.95fr]">
           <CategoryComparison
             monthLabel={monthLabel}
             previousLabel={previousLabel}
             current={current}
             previous={isFirstOfWindow ? undefined : previous}
           />
-          <TrendFacts trend={trend} monthLabel={monthLabel} current={current} />
         </div>
+
+        <TrendFacts trend={trend} monthLabel={monthLabel} current={current} />
       </div>
     </div>
   );

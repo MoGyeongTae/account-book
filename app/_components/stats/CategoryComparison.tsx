@@ -219,7 +219,7 @@ export default function CategoryComparison({
   return (
     <section
       aria-labelledby="category-comparison-title"
-      className={`${panelClassName} min-w-0 p-4 md:p-5`}
+      className={`${panelClassName} @container flex h-full min-w-0 flex-col p-4 md:p-5`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2
@@ -234,7 +234,7 @@ export default function CategoryComparison({
       </div>
 
       {!current ? (
-        <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+        <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-5 @[30rem]:flex-row">
           <span className="relative size-[180px] shrink-0">
             <span
               aria-hidden="true"
@@ -254,7 +254,7 @@ export default function CategoryComparison({
           <LoadingLabel />
         </div>
       ) : (
-        <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+        <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-5 @[30rem]:flex-row">
           <div className="relative size-[180px] shrink-0">
             <Doughnut
               shares={current.expenseByCategory}
@@ -304,7 +304,7 @@ export default function CategoryComparison({
           </div>
 
           {rows.length === 0 ? (
-            <p className="w-full text-center text-[13px] text-fg-muted sm:text-left">
+            <p className="w-full text-center text-[13px] text-fg-muted @[30rem]:text-left">
               {monthLabel} 지출 내역이 없습니다.
             </p>
           ) : (
