@@ -17,6 +17,7 @@ import type {
 import { formatMonthShort } from "../../_lib/date";
 import { formatSignedWon, formatWon } from "../../_lib/format";
 import { useRecurringDrawer } from "../../_stores";
+import { LoadingLabel, Skeleton } from "../ui/Skeleton";
 import { SwitchTrack } from "../ui/Switch";
 import {
   fieldErrorClassName,
@@ -198,6 +199,30 @@ function RuleRow({ rule }: { rule: RecurringRule }) {
   );
 }
 
+/** 정기 내역 규칙 3줄 자리 */
+export function RuleListSkeleton() {
+  return (
+    <div>
+      <ul>
+        {[0, 1, 2].map((key) => (
+          <li
+            key={key}
+            className="flex items-center gap-3 border-b border-line-subtle py-3.5"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-44" />
+            </span>
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-5 w-9 rounded-full" />
+          </li>
+        ))}
+      </ul>
+      <LoadingLabel />
+    </div>
+  );
+}
+
 /** 정기 내역 목록. 맨 위 한 줄에 켜 둔 규칙의 한 달 합계, 아래에 '+ 정기 내역 추가'. */
 export default function RecurringRuleList({
   query,
@@ -210,23 +235,30 @@ export default function RecurringRuleList({
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 border-b border-line px-4 py-3 text-[13px] text-fg-secondary tabular-nums lg:px-6">
-          <span>월 정기 수입</span>
-          <span className="font-semibold text-income">
-            {data ? formatSignedWon(data.monthlyIncomeTotal) : "–"}
-          </span>
-          <span aria-hidden="true" className="mx-0.5 text-fg-muted">
-            ·
-          </span>
-          <span>월 정기 지출</span>
-          <span className="font-semibold text-expense">
-            {data ? formatSignedWon(-data.monthlyExpenseTotal) : "–"}
-          </span>
-        </p>
+        {query.isPending ? (
+          <div className="flex items-center gap-2 border-b border-line px-4 py-3.5 lg:px-6">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-4 w-36" />
+          </div>
+        ) : (
+          <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 border-b border-line px-4 py-3 text-[13px] text-fg-secondary tabular-nums lg:px-6">
+            <span>월 정기 수입</span>
+            <span className="font-semibold text-income">
+              {data ? formatSignedWon(data.monthlyIncomeTotal) : "–"}
+            </span>
+            <span aria-hidden="true" className="mx-0.5 text-fg-muted">
+              ·
+            </span>
+            <span>월 정기 지출</span>
+            <span className="font-semibold text-expense">
+              {data ? formatSignedWon(-data.monthlyExpenseTotal) : "–"}
+            </span>
+          </p>
+        )}
 
         <div className="px-4 lg:px-6">
           {query.isPending ? (
-            <p className="py-6 text-[13px] text-fg-muted">불러오는 중…</p>
+            <RuleListSkeleton />
           ) : query.isError && !data ? (
             <p className="flex items-center gap-2 py-6 text-[13px] text-fg-muted">
               {query.error.message}
