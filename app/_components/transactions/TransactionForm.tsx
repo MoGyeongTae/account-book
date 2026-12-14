@@ -7,6 +7,7 @@ import type {
 } from "../../_constants/categories";
 import { daysInMonth } from "../../_features/recurring/projection";
 import {
+  useCreateRecurringRule,
   useSaveOccurrence,
   useSkipOccurrence,
 } from "../../_features/recurring/queries";
@@ -21,7 +22,14 @@ import type {
   TransactionType,
 } from "../../_features/transactions/types";
 import { formatMonthLabel } from "../../_lib/date";
+import {
+  DayOfMonthField,
+  MonthRangeFields,
+  type ScheduleErrors,
+  validateSchedule,
+} from "../recurring/scheduleFields";
 import SegmentedControl from "../ui/SegmentedControl";
+import { SwitchTrack } from "../ui/Switch";
 import {
   fieldErrorClassName,
   fieldLabelClassName,
@@ -40,14 +48,16 @@ import {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-type FieldErrors = Partial<Record<"amount" | "date", string>>;
+type FieldErrors = Partial<Record<"amount" | "date", string>> & ScheduleErrors;
 
-type Done = (saved?: Transaction) => void;
+/** savedDate: 저장 뒤 캘린더에서 보여 줄 날짜(내역 날짜, 고정 내역은 첫 발생일). */
+type Done = (savedDate?: string) => void;
 
 /**
  * create: 새 내역, edit: 직접 만든(또는 저장된) 내역 수정·삭제,
  * occurrence: 정기 내역의 한 달 발생분. 저장은 그 달만 실제 내역으로 저장하고(PUT occurrences),
  * 삭제 대신 그 달을 건너뛴다(DELETE occurrences). 유형은 규칙을 따르고 날짜는 그 달 안에서만 고른다.
+ * create에서만 '매월 고정 내역으로 등록'을 켜서 정기 내역(POST /recurring)으로 저장할 수 있다.
  */
 export type TransactionFormProps =
   | { mode: "create"; date: string; onDone: Done }
@@ -71,6 +81,12 @@ function toInput(
     : { type, category: category as ExpenseCategory, ...values };
 }
 
+/** 반복일이 그 달에 없으면 말일. 고정 내역의 첫 발생일을 구한다. */
+function firstOccurrenceDate(startMonth: string, dayOfMonth: number) {
+  const day = Math.min(dayOfMonth, daysInMonth(startMonth));
+  return `${startMonth}-${String(day).padStart(2, "0")}`;
+}
+
 export default function TransactionForm(props: TransactionFormProps) {
   const initial = props.mode === "create" ? null : props.transaction;
   const occurrence = props.mode === "occurrence" ? props.occurrence : null;
@@ -88,6 +104,11 @@ export default function TransactionForm(props: TransactionFormProps) {
   );
   const [memo, setMemo] = useState(initial?.memo ?? "");
   const [errors, setErrors] = useState<FieldErrors>({});
+  // '매월 고정 내역으로 등록'(create 전용). 켜면 날짜 대신 반복일·시작 월·종료 월을 받는다.
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [dayOfMonth, setDayOfMonth] = useState(1);
+  const [startMonth, setStartMonth] = useState("");
+  const [endMonth, setEndMonth] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const createMutation = useCreateTransaction();
@@ -95,9 +116,12 @@ export default function TransactionForm(props: TransactionFormProps) {
   const removeTransactionMutation = useRemoveTransaction();
   const saveOccurrenceMutation = useSaveOccurrence();
   const skipOccurrenceMutation = useSkipOccurrence();
+  const createRuleMutation = useCreateRecurringRule();
   const activeMutation =
     props.mode === "create"
-      ? createMutation
+      ? isRecurring
+        ? createRuleMutation
+        : createMutation
       : props.mode === "edit"
         ? updateMutation
         : saveOccurrenceMutation;
@@ -117,6 +141,23 @@ export default function TransactionForm(props: TransactionFormProps) {
     );
   };
 
+  const handleRecurringToggle = () => {
+    const next = !isRecurring;
+    // 켤 때마다 지금 고른 날짜로 반복일·시작 월을 채운다(2026-12-15 → 15일, 2026-12).
+    if (next && DATE_PATTERN.test(date)) {
+      setDayOfMonth(Number(date.slice(8, 10)));
+      setStartMonth(date.slice(0, 7));
+    }
+    setIsRecurring(next);
+    setErrors((prev) => ({ amount: prev.amount }));
+    createMutation.reset();
+    createRuleMutation.reset();
+  };
+
+  const clearError = (field: keyof FieldErrors) => {
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
   const handleAmountChange = (digits: string) => {
     setAmountDigits(digits);
     if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
@@ -124,6 +165,8 @@ export default function TransactionForm(props: TransactionFormProps) {
 
   const validate = (): FieldErrors => {
     const next: FieldErrors = { amount: validateAmount(amountDigits) };
+    if (isRecurring)
+      return { ...next, ...validateSchedule(startMonth, endMonth) };
     if (!DATE_PATTERN.test(date)) next.date = "날짜를 선택해 주세요.";
     else if (occurrence && date.slice(0, 7) !== occurrence.month)
       next.date = `${formatMonthLabel(occurrence.month)} 안의 날짜를 골라 주세요.`;
@@ -136,9 +179,29 @@ export default function TransactionForm(props: TransactionFormProps) {
 
     const nextErrors = validate();
     setErrors(nextErrors);
-    if (nextErrors.amount || nextErrors.date) {
-      const firstInvalid = nextErrors.amount ? "amount" : "date";
+    const firstInvalid = (
+      ["amount", "date", "startMonth", "endMonth"] as const
+    ).find((field) => nextErrors[field]);
+    if (firstInvalid) {
       document.getElementById(`${formId}-${firstInvalid}`)?.focus();
+      return;
+    }
+
+    if (isRecurring) {
+      try {
+        await createRuleMutation.mutateAsync({
+          type,
+          category,
+          amount: Number(amountDigits),
+          memo: memo.trim(),
+          dayOfMonth,
+          startMonth,
+          endMonth: endMonth === "" ? null : endMonth,
+        });
+        props.onDone(firstOccurrenceDate(startMonth, dayOfMonth));
+      } catch {
+        // 에러 메시지는 submitError로 표시한다.
+      }
       return;
     }
 
@@ -166,7 +229,7 @@ export default function TransactionForm(props: TransactionFormProps) {
                   category: input.category,
                 },
               });
-      props.onDone(saved);
+      props.onDone(saved.date);
     } catch {
       // 에러 메시지는 submitError로 표시한다.
     }
@@ -242,32 +305,75 @@ export default function TransactionForm(props: TransactionFormProps) {
           onChange={handleAmountChange}
         />
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`${formId}-date`} className={fieldLabelClassName}>
-            날짜
-          </label>
-          <input
-            id={`${formId}-date`}
-            type="date"
-            required
-            value={date}
-            {...dateBounds}
-            onChange={(event) => {
-              setDate(event.target.value);
-              if (errors.date)
-                setErrors((prev) => ({ ...prev, date: undefined }));
-            }}
-            aria-invalid={errors.date ? true : undefined}
-            aria-describedby={errors.date ? dateErrorId : undefined}
+        {props.mode === "create" && (
+          // 카드 없이 1px 구분선 위의 한 줄 스위치. 켜면 아래 날짜가 반복 일정 입력으로 바뀐다.
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isRecurring}
+            onClick={handleRecurringToggle}
             disabled={isBusy}
-            className={`${inputClassName} tabular-nums scheme-light dark:scheme-dark`}
-          />
-          {errors.date && (
-            <p id={dateErrorId} className={fieldErrorClassName}>
-              {errors.date}
-            </p>
-          )}
-        </div>
+            className="-mx-2 -mb-2 flex h-11 items-center justify-between gap-3 rounded-md px-2 text-left text-[14px] font-medium text-fg transition-colors duration-[180ms] hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:opacity-50 motion-reduce:transition-none lg:h-10"
+          >
+            매월 고정 내역으로 등록
+            <SwitchTrack checked={isRecurring} />
+          </button>
+        )}
+
+        {isRecurring ? (
+          <>
+            <DayOfMonthField
+              id={`${formId}-day`}
+              label="매월 반복일"
+              value={dayOfMonth}
+              disabled={isBusy}
+              onChange={setDayOfMonth}
+              hintOnlyWhenClamped
+            />
+            <MonthRangeFields
+              idPrefix={formId}
+              startMonth={startMonth}
+              endMonth={endMonth}
+              errors={errors}
+              disabled={isBusy}
+              onStartChange={(month) => {
+                setStartMonth(month);
+                clearError("startMonth");
+              }}
+              onEndChange={(month) => {
+                setEndMonth(month);
+                clearError("endMonth");
+              }}
+            />
+          </>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <label htmlFor={`${formId}-date`} className={fieldLabelClassName}>
+              날짜
+            </label>
+            <input
+              id={`${formId}-date`}
+              type="date"
+              required
+              value={date}
+              {...dateBounds}
+              onChange={(event) => {
+                setDate(event.target.value);
+                if (errors.date)
+                  setErrors((prev) => ({ ...prev, date: undefined }));
+              }}
+              aria-invalid={errors.date ? true : undefined}
+              aria-describedby={errors.date ? dateErrorId : undefined}
+              disabled={isBusy}
+              className={`${inputClassName} tabular-nums scheme-light dark:scheme-dark`}
+            />
+            {errors.date && (
+              <p id={dateErrorId} className={fieldErrorClassName}>
+                {errors.date}
+              </p>
+            )}
+          </div>
+        )}
 
         <CategoryField
           name={`${formId}-category`}
@@ -361,9 +467,11 @@ export default function TransactionForm(props: TransactionFormProps) {
             >
               {activeMutation.isPending
                 ? "저장 중…"
-                : props.mode === "create"
-                  ? "추가"
-                  : "저장"}
+                : props.mode !== "create"
+                  ? "저장"
+                  : isRecurring
+                    ? "고정 내역 추가"
+                    : "추가"}
             </button>
           </div>
         )}
