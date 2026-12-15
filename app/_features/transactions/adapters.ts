@@ -1,7 +1,4 @@
-import {
-  type ExpenseCategory,
-  expenseCategoryLabel,
-} from "../../_constants/categories";
+import type { CategoryRef } from "../categories/types";
 import type { BudgetPeriod } from "../budgets/period";
 import {
   type CategoryShare,
@@ -14,7 +11,8 @@ import type { Transaction, TransactionInput, TransactionType } from "./types";
  * 서버 응답 ↔ 프론트 UI 모델 어댑터. 서버와 화면 사이의 차이는 이 파일에서만 맞춘다.
  *
  * 서버(account-book-server)
- *   - Transaction: { id, type: "income" | "expense", date: "YYYY-MM-DD", category, amount, memo,
+ *   - Transaction: { id, type: "income" | "expense", date: "YYYY-MM-DD",
+ *                    categoryId, category: { id, name, color }, amount, memo,
  *                    isRecurring, recurringRuleId, recurringMonth, isUpcoming,
  *                    installmentPlanId, installmentIndex, installmentEndIndex,
  *                    installmentTotalMonths, isPrepaid }
@@ -22,19 +20,22 @@ import type { Transaction, TransactionInput, TransactionType } from "./types";
  *     반복 규칙의 예정 항목은 id가 "recurring:<ruleId>:<YYYY-MM>"이고 DB에 없다.
  *     목록은 날짜 내림차순, 같은 날짜는 최근에 만든 것이 먼저다.
  *   - 월별 요약: { month, incomeTotal, expenseTotal, balance,
- *                 byCategory: [{ type, category, total }], byDate: [{ date, income, expense }],
+ *                 byCategory: [{ type, categoryId, categoryName, categoryColor, total }],
+ *                 byDate: [{ date, income, expense }],
  *                 cycleStartDay, period: { from, to } }
  *     합계는 예산 시작일로 정한 예산 월 기간(period)으로 집계한다.
+ *     byCategory는 type 안에서 합계 내림차순, 같으면 카테고리 순서(sortOrder)다.
  * 프론트
  *   - 목록은 날짜 오름차순, 같은 날짜는 먼저 만든 것이 위(목업과 같은 순서).
- *   - 요약은 MonthSummaryModel(income/expense/balance, 카테고리 label/amount/ratio, 예산 기간).
+ *   - 요약은 MonthSummaryModel(income/expense/balance, 카테고리 id/label/color/amount/ratio, 예산 기간).
  */
 
 export type ServerTransaction = {
   id: string;
   type: TransactionType;
   date: string;
-  category: string;
+  categoryId: string;
+  category: CategoryRef;
   amount: number;
   memo: string | null;
   /** 반복 규칙에서 온 항목(예정 항목, 저장된 발생분) */
@@ -56,7 +57,13 @@ export type ServerMonthlySummary = {
   incomeTotal: number;
   expenseTotal: number;
   balance: number;
-  byCategory: { type: TransactionType; category: string; total: number }[];
+  byCategory: {
+    type: TransactionType;
+    categoryId: string;
+    categoryName: string;
+    categoryColor: string;
+    total: number;
+  }[];
   byDate: { date: string; income: number; expense: number }[];
   cycleStartDay: number;
   period: BudgetPeriod;
@@ -74,12 +81,25 @@ export type MonthSummaryModel = {
   period: BudgetPeriod;
 };
 
+/** 서버 카테고리 요약. 혹시 빠져 있어도 화면이 깨지지 않게 id만으로 채운다. */
+export function toCategoryRef(
+  categoryId: string,
+  raw: CategoryRef | null | undefined,
+): CategoryRef {
+  return {
+    id: raw?.id ?? categoryId,
+    name: raw?.name ?? "",
+    color: raw?.color ?? "slate",
+  };
+}
+
 export function toTransaction(raw: ServerTransaction): Transaction {
   return {
     id: raw.id,
     type: raw.type,
     date: raw.date.slice(0, 10),
-    category: raw.category,
+    categoryId: raw.categoryId,
+    category: toCategoryRef(raw.categoryId, raw.category),
     amount: Number(raw.amount),
     memo: raw.memo ?? "",
     // 규칙을 지워 일반 내역이 된 발생분은 isRecurring이 false이고 ruleId가 null이다.
@@ -91,7 +111,7 @@ export function toTransaction(raw: ServerTransaction): Transaction {
     installmentEndIndex: raw.installmentEndIndex ?? null,
     installmentTotalMonths: raw.installmentTotalMonths ?? null,
     isPrepaid: raw.isPrepaid ?? false,
-  } as Transaction;
+  };
 }
 
 /** 서버 목록(최신 먼저)을 뒤집어 날짜 오름차순·같은 날은 먼저 만든 순으로 맞춘다. */
@@ -104,17 +124,13 @@ export function toServerInput(input: TransactionInput) {
   return {
     type: input.type,
     date: input.date,
-    category: input.category,
+    categoryId: input.categoryId,
     amount: input.amount,
     memo: input.memo,
   };
 }
 
-function expenseLabel(category: string) {
-  return expenseCategoryLabel[category as ExpenseCategory] ?? category;
-}
-
-/** 서버 byCategory에서 지출 카테고리만 금액 내림차순으로 (월별 요약·월별 추이 공통) */
+/** 서버 byCategory에서 지출 카테고리만, 서버 순서(금액 내림차순, 같으면 카테고리 순서) 그대로 (월별 요약·월별 추이 공통) */
 export function toExpenseByCategory(
   byCategory: ServerMonthlySummary["byCategory"],
   expense: number,
@@ -122,12 +138,12 @@ export function toExpenseByCategory(
   return byCategory
     .filter((row) => row.type === "expense" && row.total > 0)
     .map((row) => ({
-      category: row.category as ExpenseCategory,
-      label: expenseLabel(row.category),
+      categoryId: row.categoryId,
+      label: row.categoryName,
+      color: row.categoryColor,
       amount: Number(row.total),
       ratio: expense > 0 ? Number(row.total) / expense : 0,
-    }))
-    .sort((a, b) => b.amount - a.amount);
+    }));
 }
 
 export function toMonthSummary(raw: ServerMonthlySummary): MonthSummaryModel {
@@ -147,15 +163,16 @@ export function toMonthSummary(raw: ServerMonthlySummary): MonthSummaryModel {
   };
 }
 
-/** 목업 모드: 기간 안의 거래 목록에서 같은 모델을 계산한다. */
+/** 목업 모드: 기간 안의 거래 목록에서 같은 모델을 계산한다. categoryOrder는 카테고리 순서. */
 export function summarizeTransactions(
   transactions: Transaction[],
   cycleStartDay: number,
   period: BudgetPeriod,
+  categoryOrder: ReadonlyMap<string, number>,
 ): MonthSummaryModel {
   return {
     ...selectMonthSummary(transactions),
-    expenseByCategory: selectExpenseByCategory(transactions),
+    expenseByCategory: selectExpenseByCategory(transactions, categoryOrder),
     cycleStartDay,
     period,
   };

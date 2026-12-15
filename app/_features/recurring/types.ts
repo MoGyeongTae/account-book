@@ -1,15 +1,16 @@
-import type {
-  ExpenseCategory,
-  IncomeCategory,
-} from "../../_constants/categories";
+import type { CategoryRef } from "../categories/types";
 import type { TransactionType } from "../transactions/types";
 
 /*
  * 반복 규칙(정기 내역). 서버 GET/POST/PATCH /api/recurring 응답과 같은 모양이다.
  * 매달 dayOfMonth일(그 달에 없으면 말일)에 같은 금액의 수입·지출이 생긴다.
  */
-type RecurringRuleBase = {
+export type RecurringRule = {
   id: string;
+  type: TransactionType;
+  /** 내 카테고리 id(규칙 유형과 같은 유형) */
+  categoryId: string;
+  category: CategoryRef;
   /** 원 단위 정수 1 ~ 1,000,000,000 */
   amount: number;
   memo: string;
@@ -23,10 +24,6 @@ type RecurringRuleBase = {
   isActive: boolean;
 };
 
-export type RecurringRule =
-  | (RecurringRuleBase & { type: "income"; category: IncomeCategory })
-  | (RecurringRuleBase & { type: "expense"; category: ExpenseCategory });
-
 export type RecurringRuleList = {
   /** 반복일 오름차순, 같은 날은 만든 순서 */
   rules: RecurringRule[];
@@ -37,7 +34,7 @@ export type RecurringRuleList = {
 
 export type RecurringRuleInput = {
   type: TransactionType;
-  category: string;
+  categoryId: string;
   amount: number;
   memo: string;
   dayOfMonth: number;
@@ -56,7 +53,7 @@ export type OccurrenceInput = {
   memo?: string;
   /** YYYY-MM-DD, :month 안의 날짜 */
   date?: string;
-  category?: string;
+  categoryId?: string;
 };
 
 export const DAY_OF_MONTH_MIN = 1;

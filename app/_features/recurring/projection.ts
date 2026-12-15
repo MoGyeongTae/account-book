@@ -92,6 +92,7 @@ export function projectOccurrences(
       occurrences.push({
         id: virtualOccurrenceId(rule.id, month),
         type: rule.type,
+        categoryId: rule.categoryId,
         category: rule.category,
         amount: rule.amount,
         memo: rule.memo,
@@ -99,7 +100,7 @@ export function projectOccurrences(
         recurringRuleId: rule.id,
         recurringMonth: month,
         isUpcoming: date > range.today,
-      } as Transaction);
+      });
     }
   }
 

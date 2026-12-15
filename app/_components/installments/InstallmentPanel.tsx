@@ -4,9 +4,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   categoryDotClassName,
-  expenseCategoryColor,
+  getCategoryColor,
 } from "../../_constants/categoryColors";
-import { expenseCategoryLabel } from "../../_constants/categories";
 import {
   usePrepayInstallment,
   useRemoveInstallment,
@@ -47,7 +46,7 @@ const dangerButtonClassName =
 const smallSecondaryClassName = `${secondaryButtonClassName} h-10 lg:h-8 lg:px-3 lg:text-[13px]`;
 
 function planName(plan: InstallmentPlan) {
-  return plan.memo || expenseCategoryLabel[plan.category];
+  return plan.memo || plan.category.name;
 }
 
 /** -1,234원 (지출 금액, ASCII 마이너스) */
@@ -66,10 +65,10 @@ function CategoryMeta({
     <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-fg-muted tabular-nums">
       <span
         aria-hidden="true"
-        className={`${categoryDotClassName} ${expenseCategoryColor[plan.category].bgClass}`}
+        className={`${categoryDotClassName} ${getCategoryColor(plan.category.color).bgClass}`}
       />
       <span className="truncate">
-        {expenseCategoryLabel[plan.category]} · {children}
+        {plan.category.name} · {children}
       </span>
     </p>
   );

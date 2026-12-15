@@ -11,6 +11,7 @@ import {
 import { selectDailyTotals } from "../../_features/transactions/selectors";
 import { buildMonthGrid, unionRange } from "../../_lib/date";
 import { useCalendarView } from "../../_stores";
+import CategoryManagerDrawer from "../categories/CategoryManagerDrawer";
 import RecurringDrawer from "../recurring/RecurringDrawer";
 import TransactionDrawer from "../transactions/TransactionDrawer";
 import LoadError from "../ui/LoadError";
@@ -120,6 +121,7 @@ export default function HomeWorkspace() {
       </aside>
       <TransactionDrawer />
       <RecurringDrawer />
+      <CategoryManagerDrawer />
     </div>
   );
 }

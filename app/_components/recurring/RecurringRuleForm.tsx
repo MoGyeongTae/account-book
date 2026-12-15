@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useId, useState } from "react";
+import { useTypeCategories } from "../../_features/categories/queries";
 import { currentMonth } from "../../_features/recurring/api";
 import {
   useCreateRecurringRule,
@@ -11,6 +12,7 @@ import type {
   RecurringRuleInput,
 } from "../../_features/recurring/types";
 import type { TransactionType } from "../../_features/transactions/types";
+import { useCategoryManager } from "../../_stores";
 import SegmentedControl from "../ui/SegmentedControl";
 import {
   fieldErrorClassName,
@@ -22,9 +24,9 @@ import {
 import {
   AmountField,
   CategoryField,
-  DEFAULT_CATEGORY,
   MEMO_MAX_LENGTH,
   TYPE_OPTIONS,
+  resolveCategoryId,
   validateAmount,
 } from "../transactions/fields";
 import {
@@ -34,7 +36,7 @@ import {
 } from "./scheduleFields";
 
 type FieldErrors = Partial<
-  Record<"amount" | "startMonth" | "endMonth", string>
+  Record<"amount" | "startMonth" | "endMonth" | "category", string>
 >;
 
 type RecurringRuleFormProps =
@@ -47,9 +49,11 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
   const formId = useId();
 
   const [type, setType] = useState<TransactionType>(initial?.type ?? "expense");
-  const [category, setCategory] = useState<string>(
-    initial?.category ?? DEFAULT_CATEGORY.expense,
-  );
+  // 고른 카테고리 id. 빈 값이면 그 유형의 첫 카테고리를 쓴다(resolveCategoryId).
+  const [category, setCategory] = useState<string>(initial?.categoryId ?? "");
+  const { categories } = useTypeCategories(type);
+  const categoryId = resolveCategoryId(category, categories);
+  const openCategoryManager = useCategoryManager((state) => state.open);
   const [amountDigits, setAmountDigits] = useState(
     initial ? String(initial.amount) : "",
   );
@@ -68,17 +72,17 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
 
   const handleTypeChange = (next: TransactionType) => {
     setType(next);
-    setCategory(
-      initial && initial.type === next
-        ? initial.category
-        : DEFAULT_CATEGORY[next],
-    );
+    setCategory(initial && initial.type === next ? initial.categoryId : "");
   };
 
   const validate = (): FieldErrors => {
     return {
       amount: validateAmount(amountDigits),
       ...validateSchedule(startMonth, endMonth),
+      category:
+        categoryId === ""
+          ? "카테고리를 불러오는 중이에요. 잠시 후 다시 시도해 주세요."
+          : undefined,
     };
   };
 
@@ -88,9 +92,9 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
 
     const nextErrors = validate();
     setErrors(nextErrors);
-    const firstInvalid = (["amount", "startMonth", "endMonth"] as const).find(
-      (field) => nextErrors[field],
-    );
+    const firstInvalid = (
+      ["amount", "startMonth", "endMonth", "category"] as const
+    ).find((field) => nextErrors[field]);
     if (firstInvalid) {
       document.getElementById(`${formId}-${firstInvalid}`)?.focus();
       return;
@@ -98,7 +102,7 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
 
     const input: RecurringRuleInput = {
       type,
-      category,
+      categoryId,
       amount: Number(amountDigits),
       memo: memo.trim(),
       dayOfMonth,
@@ -158,10 +162,12 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
 
         <CategoryField
           name={`${formId}-category`}
-          type={type}
-          value={category}
+          categories={categories}
+          value={categoryId}
+          error={categories ? undefined : errors.category}
           disabled={isBusy}
           onChange={setCategory}
+          onManage={() => openCategoryManager(type)}
         />
 
         <div className="flex flex-col gap-2">

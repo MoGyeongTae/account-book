@@ -13,3 +13,4 @@ export {
   useStatsStore,
   useStatsView,
 } from "./useStatsView";
+export { useCategoryManager } from "./useCategoryManager";

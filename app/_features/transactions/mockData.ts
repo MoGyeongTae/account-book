@@ -1,24 +1,16 @@
-import { ExpenseCategory, IncomeCategory } from "../../_constants/categories";
+import { MOCK_CATEGORY_ID, seedCategoryRef } from "../categories/mockData";
 import type { Transaction } from "./types";
 
-const E = ExpenseCategory;
-const I = IncomeCategory;
+const E = MOCK_CATEGORY_ID;
+const I = MOCK_CATEGORY_ID;
 
-type Row =
-  | [
-      date: string,
-      type: "income",
-      category: IncomeCategory,
-      amount: number,
-      memo: string,
-    ]
-  | [
-      date: string,
-      type: "expense",
-      category: ExpenseCategory,
-      amount: number,
-      memo: string,
-    ];
+type Row = [
+  date: string,
+  type: "income" | "expense",
+  categoryId: string,
+  amount: number,
+  memo: string,
+];
 
 // 2026년 6월 ~ 2027년 1월 초 목업. NestJS API가 붙으면 api.ts에서 교체된다.
 // 6 ~ 10월은 통계 화면(최근 6개월 추이)용으로 달마다 굵직한 항목만 둔 표본이다.
@@ -160,13 +152,13 @@ const rows: Row[] = [
 ];
 
 export const mockTransactions: Transaction[] = rows.map(
-  ([date, type, category, amount, memo], index) =>
-    ({
-      id: `mock-${String(index + 1).padStart(3, "0")}`,
-      date,
-      type,
-      category,
-      amount,
-      memo,
-    }) as Transaction,
+  ([date, type, categoryId, amount, memo], index) => ({
+    id: `mock-${String(index + 1).padStart(3, "0")}`,
+    date,
+    type,
+    categoryId,
+    category: seedCategoryRef(categoryId),
+    amount,
+    memo,
+  }),
 );

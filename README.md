@@ -49,6 +49,14 @@ npm run dev                  # http://localhost:3000
 - 창의 첫 달은 이전 달이 창 밖이라 "이전 달 비교 없음"으로 표시합니다.
 - 차트는 Chart.js(막대 컨트롤러·막대·카테고리/선형 축·툴팁만 등록)이고, 팔레트는 `app/globals.css`의 `--chart-*` 변수가 한 곳입니다.
 
+## 카테고리 (사용자별)
+
+카테고리는 사용자마다 따로 가지는 데이터입니다(`app/_features/categories`). 실연동 모드는 `GET/POST/PATCH /api/categories`, `PATCH /api/categories/reorder`, `DELETE /api/categories/:id?replacementCategoryId=...`를 쓰고, 목업 모드는 서버와 같은 규칙의 메모리 저장소(기본 10개)를 씁니다.
+
+- 거래·정기·할부는 모두 `categoryId`로 저장하고, 화면은 응답의 `category: { id, name, color }`와 요약의 `categoryName`·`categoryColor`로 이름·색을 그립니다. 카테고리 순서는 폼 칩과 같은 금액의 요약 정렬에 쓰입니다.
+- 색은 프리셋 키 10개(coral, amber, steel, sage, plum, rose, ochre, indigo, teal, slate)이고 실제 값은 `app/globals.css`의 `--cat-*`(라이트/다크), 매핑은 `app/_constants/categoryColors.ts` 한 곳입니다.
+- 관리 드로어(`CategoryManagerDrawer`)는 내역·정기 내역 폼의 **카테고리 › 관리**와 홈·통계 **카테고리별 지출** 옆 연필로 엽니다. 유형마다 1 ~ 10개, 이름 1 ~ 12자(같은 유형 안 중복 불가), 쓰는 카테고리를 지우면 같은 유형의 대체 카테고리로 옮긴 뒤 지웁니다. 바꾸면 카테고리·거래(요약·통계)·정기·할부 캐시를 모두 다시 받습니다.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

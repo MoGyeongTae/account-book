@@ -10,6 +10,7 @@ import {
   useStatsStore,
   useStatsView,
 } from "../../_stores";
+import CategoryManagerDrawer from "../categories/CategoryManagerDrawer";
 import RecurringFilterToggles from "../home/RecurringFilterToggles";
 import LoadError from "../ui/LoadError";
 import MonthStepper from "../ui/MonthStepper";
@@ -224,6 +225,7 @@ export default function StatsWorkspace() {
 
         <TrendFacts trend={trend} monthLabel={monthLabel} current={current} />
       </div>
+      <CategoryManagerDrawer />
     </div>
   );
 }

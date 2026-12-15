@@ -11,7 +11,10 @@ import {
   type Transaction,
 } from "../../_features/transactions/types";
 import {
-  getCategoryLabel,
+  categoryDotClassName,
+  getCategoryColor,
+} from "../../_constants/categoryColors";
+import {
   isLargeExpense,
   selectDayTransactions,
   sumTotals,
@@ -126,19 +129,25 @@ export default function DayInspector({
                   <button
                     type="button"
                     onClick={() => openEdit(transaction)}
-                    aria-label={`${transaction.memo || getCategoryLabel(transaction)} ${label ? `${label} ` : ""}${isIncome ? "수입" : "지출"} ${formatWon(transaction.amount)}${isDimmed ? ", 합계 제외" : ""} 수정`}
+                    aria-label={`${transaction.memo || transaction.category.name} ${label ? `${label} ` : ""}${isIncome ? "수입" : "지출"} ${formatWon(transaction.amount)}${isDimmed ? ", 합계 제외" : ""} 수정`}
                     className="group -mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-md px-2 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg"
                   >
                     <div
                       className={`min-w-0 transition-opacity duration-[180ms] motion-reduce:transition-none ${isDimmed ? "opacity-55" : ""}`}
                     >
                       <p className="truncate text-sm text-fg">
-                        {transaction.memo || getCategoryLabel(transaction)}
+                        {transaction.memo || transaction.category.name}
                       </p>
-                      <p className="mt-0.5 text-[12px] text-fg-muted tabular-nums">
-                        {getCategoryLabel(transaction)}
-                        {label && <> · {label}</>}
-                        {isDimmed && <> · 합계 제외</>}
+                      <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-fg-muted tabular-nums">
+                        <span
+                          aria-hidden="true"
+                          className={`${categoryDotClassName} size-2 ${getCategoryColor(transaction.category.color).bgClass}`}
+                        />
+                        <span className="truncate">
+                          {transaction.category.name}
+                          {label && <> · {label}</>}
+                          {isDimmed && <> · 합계 제외</>}
+                        </span>
                       </p>
                     </div>
                     <span
