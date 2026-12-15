@@ -1,7 +1,10 @@
 "use client";
 
 import { useRef } from "react";
-import { getOccurrence } from "../../_features/transactions/types";
+import {
+  getInstallment,
+  getOccurrence,
+} from "../../_features/transactions/types";
 import {
   useAppStore,
   useRecurringDrawer,
@@ -21,6 +24,7 @@ export default function TransactionDrawer() {
   const close = useTransactionDrawer((state) => state.close);
   const setSelectedDate = useAppStore((state) => state.setSelectedDate);
   const openRule = useRecurringDrawer((state) => state.openRule);
+  const openRecurring = useRecurringDrawer((state) => state.open);
 
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -34,19 +38,28 @@ export default function TransactionDrawer() {
     close();
   };
 
-  // 정기 내역(예정 항목·저장된 발생분)은 그 달만 고치는 폼으로 연다.
+  // 정기 내역(예정 항목·저장된 발생분)은 그 달만, 할부 회차 내역은 그 회차만 고치는 폼으로 연다.
   const occurrence =
     target?.mode === "edit" ? getOccurrence(target.transaction) : null;
+  const installment =
+    target?.mode === "edit" ? getInstallment(target.transaction) : null;
   const title =
     target?.mode !== "edit"
       ? "내역 추가"
       : occurrence
         ? "정기 내역 수정"
-        : "내역 수정";
+        : installment
+          ? "할부 내역 수정"
+          : "내역 수정";
 
   const editRule = (ruleId: string) => {
     close();
     openRule(ruleId);
+  };
+
+  const manageInstallments = () => {
+    close();
+    openRecurring("installments");
   };
 
   return (
@@ -113,6 +126,7 @@ export default function TransactionDrawer() {
               key={session}
               mode="create"
               date={target.date}
+              method={target.method}
               onDone={handleDone}
             />
           ) : occurrence ? (
@@ -123,6 +137,15 @@ export default function TransactionDrawer() {
               occurrence={occurrence}
               onDone={handleDone}
               onEditRule={() => editRule(occurrence.ruleId)}
+            />
+          ) : installment ? (
+            <TransactionForm
+              key={session}
+              mode="installment"
+              transaction={target.transaction}
+              installment={installment}
+              onDone={handleDone}
+              onManage={manageInstallments}
             />
           ) : (
             <TransactionForm

@@ -12,6 +12,7 @@ import {
   removeTransaction,
   updateTransaction,
 } from "./api";
+import { installmentKeys } from "../installments/keys";
 import type { RecurringFilters } from "../recurring/filters";
 import type { TransactionInput } from "./types";
 
@@ -84,7 +85,12 @@ export function useMonthSummary(
  */
 function useInvalidateTransactions() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+  // 할부 회차 내역을 고치거나 지우면 할부 진행 상황도 바뀌므로 할부 목록도 함께 다시 받는다.
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+      queryClient.invalidateQueries({ queryKey: installmentKeys.all }),
+    ]);
 }
 
 export function useCreateTransaction() {

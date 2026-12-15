@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useInstallments } from "../../_features/installments/queries";
 import { useRecurringRules } from "../../_features/recurring/queries";
-import { useRecurringDrawer } from "../../_stores";
+import { type RecurringDrawerTab, useRecurringDrawer } from "../../_stores";
+import InstallmentPanel from "../installments/InstallmentPanel";
 import { focusFirstElement, useDialogFocus } from "../ui/useDialogFocus";
 import RecurringRuleForm from "./RecurringRuleForm";
 import RecurringRuleList, { RuleListSkeleton } from "./RecurringRuleList";
@@ -30,8 +32,70 @@ function IconButton({
   );
 }
 
+const TABS: { value: RecurringDrawerTab; label: string }[] = [
+  { value: "recurring", label: "정기" },
+  { value: "installments", label: "할부" },
+];
+
+/** 위쪽 2탭(정기 · 할부). 세그먼트와 같은 모양의 tablist. */
+function DrawerTabs({
+  tab,
+  counts,
+  onChange,
+}: {
+  tab: RecurringDrawerTab;
+  counts: Record<RecurringDrawerTab, number | undefined>;
+  onChange: (tab: RecurringDrawerTab) => void;
+}) {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next = tab === "recurring" ? "installments" : "recurring";
+    onChange(next);
+    document.getElementById(`recurring-drawer-tab-${next}`)?.focus();
+  };
+
+  return (
+    <div className="shrink-0 border-b border-line px-4 py-3 lg:px-6">
+      <div
+        role="tablist"
+        aria-label="정기 · 할부"
+        onKeyDown={handleKeyDown}
+        className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-1 ring-1 ring-line ring-inset"
+      >
+        {TABS.map((item) => {
+          const selected = item.value === tab;
+          const count = counts[item.value];
+          return (
+            <button
+              key={item.value}
+              id={`recurring-drawer-tab-${item.value}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls="recurring-drawer-tabpanel"
+              tabIndex={selected ? 0 : -1}
+              onClick={() => onChange(item.value)}
+              className={`flex h-10 items-center justify-center gap-1 rounded-md text-[14px] font-medium tabular-nums transition-[background-color,color,box-shadow] duration-[180ms] focus-visible:outline-2 focus-visible:outline-fg motion-reduce:transition-none lg:h-8 ${
+                selected
+                  ? "bg-canvas text-fg shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-surface-hover dark:shadow-none"
+                  : "text-fg-muted hover:text-fg-secondary"
+              }`}
+            >
+              {item.label}
+              <span className={selected ? "text-fg-secondary" : ""}>
+                ({count ?? "–"})
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /**
- * 정기 내역(반복 규칙) 관리. 홈에서 한 번만 마운트한다.
+ * 정기 내역(반복 규칙)과 무이자 할부 관리. 위쪽 2탭(정기 · 할부). 홈에서 한 번만 마운트한다.
  * 모바일·태블릿(lg 미만)은 하단 바텀 시트, 데스크톱은 우측 드로어(내역 시트와 같은 모양).
  * 목록 ↔ 추가/수정 폼을 같은 패널 안에서 바꿔 보여 준다.
  */
@@ -42,8 +106,11 @@ export default function RecurringDrawer() {
   const view = useRecurringDrawer((state) => state.view);
   const close = useRecurringDrawer((state) => state.close);
   const showList = useRecurringDrawer((state) => state.showList);
+  const tab = useRecurringDrawer((state) => state.tab);
+  const setTab = useRecurringDrawer((state) => state.setTab);
 
   const rulesQuery = useRecurringRules(isOpen);
+  const installmentsQuery = useInstallments(isOpen);
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogFocus(panelRef, isOpen, close, session);
 
@@ -64,14 +131,37 @@ export default function RecurringDrawer() {
 
   const title =
     view.kind === "list"
-      ? "정기 내역"
+      ? "정기 · 할부"
       : view.kind === "create"
         ? "정기 내역 추가"
         : "정기 내역 수정";
 
   let body: React.ReactNode;
   if (view.kind === "list") {
-    body = <RecurringRuleList key={viewKey} query={rulesQuery} />;
+    body = (
+      <>
+        <DrawerTabs
+          tab={tab}
+          counts={{
+            recurring: rulesQuery.data?.rules.length,
+            installments: installmentsQuery.data?.summary.activeCount,
+          }}
+          onChange={setTab}
+        />
+        <div
+          id="recurring-drawer-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`recurring-drawer-tab-${tab}`}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          {tab === "recurring" ? (
+            <RecurringRuleList key={viewKey} query={rulesQuery} />
+          ) : (
+            <InstallmentPanel key={viewKey} query={installmentsQuery} />
+          )}
+        </div>
+      </>
+    );
   } else if (view.kind === "create") {
     body = <RecurringRuleForm key={viewKey} mode="create" onDone={showList} />;
   } else if (editingRule) {
