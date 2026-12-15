@@ -15,7 +15,10 @@ import type { Transaction, TransactionInput, TransactionType } from "./types";
  *
  * 서버(account-book-server)
  *   - Transaction: { id, type: "income" | "expense", date: "YYYY-MM-DD", category, amount, memo,
- *                    isRecurring, recurringRuleId, recurringMonth, isUpcoming }
+ *                    isRecurring, recurringRuleId, recurringMonth, isUpcoming,
+ *                    installmentPlanId, installmentIndex, installmentEndIndex,
+ *                    installmentTotalMonths, isPrepaid }
+ *     할부 회차 내역은 반복 항목이 아니라서 '고정 지출 포함'을 꺼도 늘 합계에 들어간다.
  *     반복 규칙의 예정 항목은 id가 "recurring:<ruleId>:<YYYY-MM>"이고 DB에 없다.
  *     목록은 날짜 내림차순, 같은 날짜는 최근에 만든 것이 먼저다.
  *   - 월별 요약: { month, incomeTotal, expenseTotal, balance,
@@ -40,6 +43,12 @@ export type ServerTransaction = {
   recurringMonth?: string | null;
   /** 오늘 이후의 예정 항목 */
   isUpcoming?: boolean;
+  /** 무이자 할부 회차 내역 정보(일반 내역·반복 항목은 null/false) */
+  installmentPlanId?: string | null;
+  installmentIndex?: number | null;
+  installmentEndIndex?: number | null;
+  installmentTotalMonths?: number | null;
+  isPrepaid?: boolean;
 };
 
 export type ServerMonthlySummary = {
@@ -77,6 +86,11 @@ export function toTransaction(raw: ServerTransaction): Transaction {
     recurringRuleId: raw.isRecurring ? (raw.recurringRuleId ?? null) : null,
     recurringMonth: raw.isRecurring ? (raw.recurringMonth ?? null) : null,
     isUpcoming: raw.isUpcoming ?? false,
+    installmentPlanId: raw.installmentPlanId ?? null,
+    installmentIndex: raw.installmentIndex ?? null,
+    installmentEndIndex: raw.installmentEndIndex ?? null,
+    installmentTotalMonths: raw.installmentTotalMonths ?? null,
+    isPrepaid: raw.isPrepaid ?? false,
   } as Transaction;
 }
 

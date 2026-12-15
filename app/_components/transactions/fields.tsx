@@ -68,6 +68,7 @@ export function validateAmount(amountDigits: string): string | undefined {
 /** 큰 숫자 금액 입력. inputMode numeric, 천 단위 쉼표, 오른쪽 '원'. */
 export function AmountField({
   id,
+  label = "금액",
   type,
   digits,
   error,
@@ -75,6 +76,7 @@ export function AmountField({
   onChange,
 }: {
   id: string;
+  label?: string;
   type: TransactionType;
   digits: string;
   error: string | undefined;
@@ -86,7 +88,7 @@ export function AmountField({
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className={fieldLabelClassName}>
-        금액
+        {label}
       </label>
       <div className="relative">
         <input

@@ -125,12 +125,21 @@ const mockRepository = {
     const current = getMockTransactions().find(
       (transaction) => transaction.id === id,
     );
-    // 저장된 반복 발생분은 규칙 연결을 유지한다.
+    // 서버와 같이, 할부 회차 내역은 수입으로 바꿀 수 없다(400).
+    if (current?.installmentPlanId && input.type !== "expense") {
+      throw new Error("할부 회차 내역은 수입으로 바꿀 수 없습니다.");
+    }
+    // 저장된 반복 발생분은 규칙 연결을, 할부 회차 내역은 회차 정보를 유지한다.
     const updated = {
       ...input,
       id,
       recurringRuleId: current?.recurringRuleId ?? null,
       recurringMonth: current?.recurringMonth ?? null,
+      installmentPlanId: current?.installmentPlanId ?? null,
+      installmentIndex: current?.installmentIndex ?? null,
+      installmentEndIndex: current?.installmentEndIndex ?? null,
+      installmentTotalMonths: current?.installmentTotalMonths ?? null,
+      isPrepaid: current?.isPrepaid ?? false,
     } as Transaction;
     setMockTransactions(
       getMockTransactions().map((transaction) =>

@@ -88,7 +88,7 @@ function LoginLink() {
   );
 }
 
-/** 정기 내역(반복 규칙) 관리 시트를 연다. 실연동 모드에서는 로그인했을 때만 보인다. */
+/** 정기 내역(반복 규칙)·무이자 할부 관리 시트를 연다. 실연동 모드에서는 로그인했을 때만 보인다. */
 function RecurringButton() {
   const token = useAccessToken();
   const open = useRecurringDrawer((state) => state.open);
@@ -97,11 +97,11 @@ function RecurringButton() {
   return (
     <button
       type="button"
-      onClick={open}
+      onClick={() => open()}
       aria-haspopup="dialog"
       className={textButtonClassName}
     >
-      정기 내역
+      정기 · 할부
     </button>
   );
 }
