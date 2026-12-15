@@ -1,6 +1,8 @@
 import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { assertMockCategory, resolveCategory } from "../categories/mockStore";
 import { getToday, toMonthKey } from "../../_lib/date";
 import {
+  toCategoryRef,
   toTransaction,
   type ServerTransaction,
 } from "../transactions/adapters";
@@ -95,26 +97,28 @@ function findSavedOccurrence(ruleId: string, month: string) {
 
 const mockRepository = {
   async fetchRecurringRules(): Promise<RecurringRuleList> {
-    const rules = sortedRules();
+    const rules = sortedRules().map(resolveCategory);
     return { rules, ...sumMonthlyTotals(rules) };
   },
   async createRecurringRule(input: RecurringRuleInput) {
     await wait();
     assertRule(input);
-    const created = {
+    assertMockCategory(input.categoryId, input.type);
+    const created: RecurringRule = resolveCategory({
       ...input,
       memo: input.memo.trim(),
       id: nextMockId(),
       isActive: true,
-    } as RecurringRule;
+    });
     setMockRules([...getMockRules(), created]);
     return created;
   },
   async updateRecurringRule(id: string, patch: RecurringRulePatch) {
     await wait();
     const current = findMockRule(id);
-    const updated = { ...current, ...patch } as RecurringRule;
+    const updated: RecurringRule = resolveCategory({ ...current, ...patch });
     assertRule(updated);
+    assertMockCategory(updated.categoryId, updated.type);
     setMockRules(
       getMockRules().map((rule) => (rule.id === id ? updated : rule)),
     );
@@ -148,17 +152,19 @@ const mockRepository = {
     if (toMonthKey(date) !== month) {
       throw new Error("날짜는 수정하려는 달 안의 날짜여야 합니다.");
     }
-    const next = {
+    const categoryId = input.categoryId ?? saved?.categoryId ?? rule.categoryId;
+    assertMockCategory(categoryId, rule.type);
+    const next: Transaction = resolveCategory({
       id: saved?.id ?? nextMockId(),
       type: rule.type,
-      category: input.category ?? saved?.category ?? rule.category,
+      categoryId,
       amount: input.amount ?? saved?.amount ?? rule.amount,
       memo: (input.memo ?? saved?.memo ?? rule.memo).trim(),
       date,
       recurringRuleId: ruleId,
       recurringMonth: month,
       isUpcoming: false,
-    } as Transaction;
+    });
     removeMockSkip(ruleId, month);
     setMockTransactions(
       saved
@@ -195,23 +201,33 @@ function occurrencePath(ruleId: string, month: string) {
   return `${rulePath(ruleId)}/occurrences/${encodeURIComponent(month)}`;
 }
 
+/** 응답의 category가 빠져도 화면이 깨지지 않게 채운다. */
+function toRule(raw: RecurringRule): RecurringRule {
+  return { ...raw, category: toCategoryRef(raw.categoryId, raw.category) };
+}
+
 const apiRepository = {
   async fetchRecurringRules() {
-    return apiRequest<RecurringRuleList>("/recurring", { auth: true });
+    const list = await apiRequest<RecurringRuleList>("/recurring", {
+      auth: true,
+    });
+    return { ...list, rules: list.rules.map(toRule) };
   },
   async createRecurringRule(input: RecurringRuleInput) {
-    return apiRequest<RecurringRule>("/recurring", {
+    const created = await apiRequest<RecurringRule>("/recurring", {
       method: "POST",
       body: input,
       auth: true,
     });
+    return toRule(created);
   },
   async updateRecurringRule(id: string, patch: RecurringRulePatch) {
-    return apiRequest<RecurringRule>(rulePath(id), {
+    const updated = await apiRequest<RecurringRule>(rulePath(id), {
       method: "PATCH",
       body: patch,
       auth: true,
     });
+    return toRule(updated);
   },
   async removeRecurringRule(id: string) {
     await apiRequest<void>(rulePath(id), { method: "DELETE", auth: true });

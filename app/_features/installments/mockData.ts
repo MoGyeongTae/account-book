@@ -1,4 +1,4 @@
-import { ExpenseCategory } from "../../_constants/categories";
+import { MOCK_CATEGORY_ID, seedCategoryRef } from "../categories/mockData";
 import type { ExpenseTransaction } from "../transactions/types";
 import { installmentDates, splitInstallmentAmounts } from "./schedule";
 
@@ -9,7 +9,7 @@ import { installmentDates, splitInstallmentAmounts } from "./schedule";
 
 export type MockInstallmentPlan = {
   id: string;
-  category: ExpenseCategory;
+  categoryId: string;
   memo: string;
   totalAmount: number;
   totalMonths: number;
@@ -29,7 +29,8 @@ export function buildInstallmentRows(
   return amounts.map((amount, i) => ({
     id: makeId(i + 1),
     type: "expense",
-    category: plan.category,
+    categoryId: plan.categoryId,
+    category: seedCategoryRef(plan.categoryId),
     date: dates[i],
     amount,
     memo: plan.memo,
@@ -44,7 +45,7 @@ export function buildInstallmentRows(
 const plans: MockInstallmentPlan[] = [
   {
     id: "inst-laptop",
-    category: ExpenseCategory.SHOPPING,
+    categoryId: MOCK_CATEGORY_ID.SHOPPING,
     memo: "노트북",
     totalAmount: 1_200_000,
     totalMonths: 12,
@@ -54,7 +55,7 @@ const plans: MockInstallmentPlan[] = [
   },
   {
     id: "inst-earphone",
-    category: ExpenseCategory.SHOPPING,
+    categoryId: MOCK_CATEGORY_ID.SHOPPING,
     memo: "무선 이어폰",
     totalAmount: 359_000,
     totalMonths: 3,
@@ -64,7 +65,7 @@ const plans: MockInstallmentPlan[] = [
   },
   {
     id: "inst-dental",
-    category: ExpenseCategory.MEDICAL,
+    categoryId: MOCK_CATEGORY_ID.MEDICAL,
     memo: "치과 치료",
     totalAmount: 600_000,
     totalMonths: 3,
@@ -74,7 +75,7 @@ const plans: MockInstallmentPlan[] = [
   },
   {
     id: "inst-shoes",
-    category: ExpenseCategory.SHOPPING,
+    categoryId: MOCK_CATEGORY_ID.SHOPPING,
     memo: "운동화",
     totalAmount: 240_000,
     totalMonths: 4,

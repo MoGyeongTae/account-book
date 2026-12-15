@@ -1,10 +1,7 @@
 "use client";
 
 import { type FormEvent, useId, useState } from "react";
-import type {
-  ExpenseCategory,
-  IncomeCategory,
-} from "../../_constants/categories";
+import { useTypeCategories } from "../../_features/categories/queries";
 import { useCreateInstallment } from "../../_features/installments/queries";
 import {
   daysInMonth,
@@ -28,7 +25,7 @@ import {
   type TransactionType,
 } from "../../_features/transactions/types";
 import { formatMonthLabel } from "../../_lib/date";
-import type { PaymentMethod } from "../../_stores";
+import { type PaymentMethod, useCategoryManager } from "../../_stores";
 import {
   DayOfMonthField,
   MonthRangeFields,
@@ -46,9 +43,9 @@ import {
 import {
   AmountField,
   CategoryField,
-  DEFAULT_CATEGORY,
   MEMO_MAX_LENGTH,
   TYPE_OPTIONS,
+  resolveCategoryId,
   validateAmount,
 } from "./fields";
 import {
@@ -59,8 +56,13 @@ import {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-type FieldErrors = Partial<Record<"amount" | "date" | "months", string>> &
+type FieldErrors = Partial<
+  Record<"amount" | "date" | "months" | "category", string>
+> &
   ScheduleErrors;
+
+const CATEGORY_LOADING_MESSAGE =
+  "카테고리를 불러오는 중이에요. 잠시 후 다시 시도해 주세요.";
 
 type InstallmentInfo = NonNullable<ReturnType<typeof getInstallment>>;
 
@@ -112,16 +114,6 @@ type TransactionFormProps =
       onManage: () => void;
     };
 
-function toInput(
-  type: TransactionType,
-  category: string,
-  values: { date: string; amount: number; memo: string },
-): TransactionInput {
-  return type === "income"
-    ? { type, category: category as IncomeCategory, ...values }
-    : { type, category: category as ExpenseCategory, ...values };
-}
-
 export default function TransactionForm(props: TransactionFormProps) {
   const initial = props.mode === "create" ? null : props.transaction;
   const occurrence = props.mode === "occurrence" ? props.occurrence : null;
@@ -129,9 +121,11 @@ export default function TransactionForm(props: TransactionFormProps) {
   const formId = useId();
 
   const [type, setType] = useState<TransactionType>(initial?.type ?? "expense");
-  const [category, setCategory] = useState<string>(
-    initial?.category ?? DEFAULT_CATEGORY.expense,
-  );
+  // 고른 카테고리 id. 빈 값이면 그 유형의 첫 카테고리를 쓴다(resolveCategoryId).
+  const [category, setCategory] = useState<string>(initial?.categoryId ?? "");
+  const { categories } = useTypeCategories(type);
+  const categoryId = resolveCategoryId(category, categories);
+  const openCategoryManager = useCategoryManager((state) => state.open);
   const [date, setDate] = useState(
     initial?.date ?? (props.mode === "create" ? props.date : ""),
   );
@@ -199,11 +193,7 @@ export default function TransactionForm(props: TransactionFormProps) {
       resetCreateMutations();
     }
     // 유형이 바뀌면 그 유형의 카테고리 목록으로 바꾼다. 원래 값으로 돌아오면 복원.
-    setCategory(
-      initial && initial.type === next
-        ? initial.category
-        : DEFAULT_CATEGORY[next],
-    );
+    setCategory(initial && initial.type === next ? initial.categoryId : "");
   };
 
   const handleMethodChange = (next: PaymentMethod) => {
@@ -227,7 +217,10 @@ export default function TransactionForm(props: TransactionFormProps) {
   };
 
   const validate = (): FieldErrors => {
-    const next: FieldErrors = { amount: validateAmount(amountDigits) };
+    const next: FieldErrors = {
+      amount: validateAmount(amountDigits),
+      category: categoryId === "" ? CATEGORY_LOADING_MESSAGE : undefined,
+    };
     if (isRecurring)
       return { ...next, ...validateSchedule(startMonth, endMonth) };
     if (isInstallment) {
@@ -251,7 +244,14 @@ export default function TransactionForm(props: TransactionFormProps) {
     const nextErrors = validate();
     setErrors(nextErrors);
     const firstInvalid = (
-      ["amount", "months", "date", "startMonth", "endMonth"] as const
+      [
+        "amount",
+        "months",
+        "date",
+        "startMonth",
+        "endMonth",
+        "category",
+      ] as const
     ).find((field) => nextErrors[field]);
     if (firstInvalid) {
       document.getElementById(`${formId}-${firstInvalid}`)?.focus();
@@ -262,7 +262,7 @@ export default function TransactionForm(props: TransactionFormProps) {
       try {
         await createRuleMutation.mutateAsync({
           type,
-          category,
+          categoryId,
           amount: Number(amountDigits),
           memo: memo.trim(),
           dayOfMonth,
@@ -279,7 +279,7 @@ export default function TransactionForm(props: TransactionFormProps) {
     if (isInstallment) {
       try {
         await createInstallmentMutation.mutateAsync({
-          category: category as ExpenseCategory,
+          categoryId,
           totalAmount: Number(amountDigits),
           totalMonths: Number(monthsDigits),
           startDate: date,
@@ -292,11 +292,13 @@ export default function TransactionForm(props: TransactionFormProps) {
       return;
     }
 
-    const input = toInput(type, category, {
+    const input: TransactionInput = {
+      type,
+      categoryId,
       date,
       amount: Number(amountDigits),
       memo: memo.trim(),
-    });
+    };
 
     try {
       const saved =
@@ -313,7 +315,7 @@ export default function TransactionForm(props: TransactionFormProps) {
                   amount: input.amount,
                   memo: input.memo,
                   date: input.date,
-                  category: input.category,
+                  categoryId: input.categoryId,
                 },
               });
       props.onDone(saved.date);
@@ -514,10 +516,12 @@ export default function TransactionForm(props: TransactionFormProps) {
 
         <CategoryField
           name={`${formId}-category`}
-          type={type}
-          value={category}
+          categories={categories}
+          value={categoryId}
+          error={categories ? undefined : errors.category}
           disabled={isBusy}
           onChange={setCategory}
+          onManage={() => openCategoryManager(type)}
         />
 
         <div className="flex flex-col gap-2">

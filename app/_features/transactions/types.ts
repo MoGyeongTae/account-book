@@ -1,7 +1,4 @@
-import type {
-  ExpenseCategory,
-  IncomeCategory,
-} from "../../_constants/categories";
+import type { CategoryRef } from "../categories/types";
 
 export type TransactionType = "income" | "expense";
 
@@ -33,17 +30,15 @@ type TransactionBase = {
   isPrepaid?: boolean;
 };
 
-type IncomeTransaction = TransactionBase & {
-  type: "income";
-  category: IncomeCategory;
+export type Transaction = TransactionBase & {
+  type: TransactionType;
+  /** 내 카테고리 id. 유형(type)과 같은 유형의 카테고리다. */
+  categoryId: string;
+  /** 응답에 붙는 카테고리 이름·색. 카테고리를 바꾸면 다음 응답부터 바뀐다. */
+  category: CategoryRef;
 };
 
-export type ExpenseTransaction = TransactionBase & {
-  type: "expense";
-  category: ExpenseCategory;
-};
-
-export type Transaction = IncomeTransaction | ExpenseTransaction;
+export type ExpenseTransaction = Transaction & { type: "expense" };
 
 type RecurringMeta =
   | "recurringRuleId"
@@ -56,9 +51,10 @@ type RecurringMeta =
   | "isPrepaid";
 
 /** 생성/수정 요청 본문. id와 반복 규칙·할부 정보는 저장소(서버)가 정한다. */
-export type TransactionInput =
-  | Omit<IncomeTransaction, "id" | RecurringMeta>
-  | Omit<ExpenseTransaction, "id" | RecurringMeta>;
+export type TransactionInput = Omit<
+  Transaction,
+  "id" | "category" | RecurringMeta
+>;
 
 /** 반복 규칙의 한 달 발생분이면 규칙 id와 달을 돌려준다. */
 export function getOccurrence(transaction: Transaction) {

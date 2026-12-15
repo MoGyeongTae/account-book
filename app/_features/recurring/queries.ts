@@ -20,7 +20,7 @@ import type {
   RecurringRulePatch,
 } from "./types";
 
-const recurringKeys = {
+export const recurringKeys = {
   all: ["recurring"] as const,
   list: () => [...recurringKeys.all, "list"] as const,
 };

@@ -1,11 +1,11 @@
 import {
-  ExpenseCategory,
-  IncomeCategory,
-  expenseCategoryLabel,
-  incomeCategoryLabel,
-} from "../../_constants/categories";
+  categoryDotClassName,
+  getCategoryColor,
+} from "../../_constants/categoryColors";
+import type { Category } from "../../_features/categories/types";
 import type { TransactionType } from "../../_features/transactions/types";
 import { formatNumber } from "../../_lib/format";
+import { LoadingLabel, Skeleton } from "../ui/Skeleton";
 import {
   fieldErrorClassName,
   fieldLabelClassName,
@@ -21,24 +21,19 @@ export const TYPE_OPTIONS = [
   { value: "income", label: "수입" },
 ] as const;
 
-const CATEGORY_OPTIONS: Record<
-  TransactionType,
-  { value: string; label: string }[]
-> = {
-  expense: Object.entries(expenseCategoryLabel).map(([value, label]) => ({
-    value,
-    label,
-  })),
-  income: Object.entries(incomeCategoryLabel).map(([value, label]) => ({
-    value,
-    label,
-  })),
-};
-
-export const DEFAULT_CATEGORY: Record<TransactionType, string> = {
-  expense: ExpenseCategory.FOOD,
-  income: IncomeCategory.SALARY,
-};
+/**
+ * 고른 카테고리 id. 아직 고르지 않았거나(빈 값) 고른 카테고리가 목록에 없으면
+ * (유형을 바꿨거나 관리에서 지웠으면) 그 유형의 첫 카테고리를 쓴다. 불러오는 중이면 "".
+ */
+export function resolveCategoryId(
+  selected: string,
+  categories: readonly Category[] | undefined,
+) {
+  if (!categories) return "";
+  return categories.some((category) => category.id === selected)
+    ? selected
+    : (categories[0]?.id ?? "");
+}
 
 /** 서버 CHECK 제약(1 ~ 1,000,000,000)과 같은 금액 범위. */
 const MIN_AMOUNT = 1;
@@ -127,41 +122,91 @@ export function AmountField({
   );
 }
 
-/** 유형에 맞는 카테고리 칩(라디오 그룹) */
+/**
+ * 유형에 맞는 카테고리 칩(라디오 그룹). 사용자 카테고리의 순서·이름·색을 그대로 보여 준다.
+ * 라벨 오른쪽 '관리'는 카테고리 관리 드로어를 연다.
+ */
 export function CategoryField({
   name,
-  type,
+  categories,
   value,
+  error,
   disabled,
   onChange,
+  onManage,
 }: {
   name: string;
-  type: TransactionType;
+  /** 그 유형의 카테고리(순서대로). 불러오는 중이면 undefined */
+  categories: readonly Category[] | undefined;
   value: string;
+  error?: string;
   disabled: boolean;
-  onChange: (category: string) => void;
+  onChange: (categoryId: string) => void;
+  onManage: () => void;
 }) {
+  const errorId = `${name}-error`;
   return (
-    <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-2">
-      <legend className={`${fieldLabelClassName} mb-2`}>카테고리</legend>
-      <div className="flex flex-wrap gap-2">
-        {CATEGORY_OPTIONS[type].map((option) => (
-          <label
-            key={option.value}
-            className="inline-flex h-9 cursor-pointer items-center rounded-full lg:h-8 border border-line px-3.5 text-[13px] font-medium text-fg-secondary transition-[background-color,border-color,color] duration-[180ms] select-none hover:bg-surface-hover hover:text-fg has-checked:border-cta has-checked:bg-cta has-checked:text-cta-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg motion-reduce:transition-none"
-          >
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-              className="sr-only"
-            />
-            {option.label}
-          </label>
-        ))}
+    <fieldset
+      disabled={disabled}
+      aria-describedby={error ? errorId : undefined}
+      className="flex min-w-0 flex-col gap-2"
+    >
+      <legend className="sr-only">카테고리</legend>
+      <div className="-my-1 flex items-center justify-between">
+        <span aria-hidden="true" className={fieldLabelClassName}>
+          카테고리
+        </span>
+        <button
+          type="button"
+          onClick={onManage}
+          aria-label="카테고리 관리"
+          className="-mr-2 inline-flex h-8 items-center rounded-md px-2 text-[12.5px] font-medium text-fg-muted underline-offset-4 transition-colors duration-[180ms] hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:opacity-50 motion-reduce:transition-none lg:h-7"
+        >
+          관리
+        </button>
       </div>
+      {!categories ? (
+        <div className="flex flex-wrap gap-2">
+          {/* 칩 폭을 조금씩 달리해 실제 목록처럼 보이게 한다. */}
+          {["w-16", "w-14", "w-[4.5rem]", "w-[3.75rem]", "w-14"].map(
+            (width, index) => (
+              <Skeleton
+                key={index}
+                className={`h-9 rounded-full lg:h-8 ${width}`}
+              />
+            ),
+          )}
+          <LoadingLabel label="카테고리 불러오는 중" />
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {categories.map((category) => (
+            <label
+              key={category.id}
+              className="inline-flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-medium text-fg-secondary transition-[background-color,border-color,color] duration-[180ms] select-none hover:bg-surface-hover hover:text-fg has-checked:border-cta has-checked:bg-cta has-checked:text-cta-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg motion-reduce:transition-none lg:h-8"
+            >
+              <input
+                type="radio"
+                name={name}
+                value={category.id}
+                checked={value === category.id}
+                onChange={() => onChange(category.id)}
+                className="sr-only"
+              />
+              <span
+                aria-hidden="true"
+                className={`${categoryDotClassName} size-2 ${getCategoryColor(category.color).bgClass}`}
+              />
+              <span className="truncate">{category.name}</span>
+            </label>
+          ))}
+        </div>
+      )}
+      {error && (
+        <p id={errorId} className={fieldErrorClassName}>
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }

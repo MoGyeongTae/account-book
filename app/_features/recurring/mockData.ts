@@ -1,4 +1,4 @@
-import { ExpenseCategory, IncomeCategory } from "../../_constants/categories";
+import { MOCK_CATEGORY_ID, seedCategoryRef } from "../categories/mockData";
 import type { RecurringRule } from "./types";
 
 /**
@@ -9,7 +9,8 @@ export const mockRecurringRules: RecurringRule[] = [
   {
     id: "rule-salary",
     type: "income",
-    category: IncomeCategory.SALARY,
+    categoryId: MOCK_CATEGORY_ID.SALARY,
+    category: seedCategoryRef(MOCK_CATEGORY_ID.SALARY),
     amount: 1_200_000,
     memo: "월급",
     dayOfMonth: 10,
@@ -20,7 +21,8 @@ export const mockRecurringRules: RecurringRule[] = [
   {
     id: "rule-internet",
     type: "expense",
-    category: ExpenseCategory.SUBSCRIPTION,
+    categoryId: MOCK_CATEGORY_ID.SUBSCRIPTION,
+    category: seedCategoryRef(MOCK_CATEGORY_ID.SUBSCRIPTION),
     amount: 43_000,
     memo: "인터넷 요금",
     dayOfMonth: 21,
@@ -31,7 +33,8 @@ export const mockRecurringRules: RecurringRule[] = [
   {
     id: "rule-insurance",
     type: "expense",
-    category: ExpenseCategory.MEDICAL,
+    categoryId: MOCK_CATEGORY_ID.MEDICAL,
+    category: seedCategoryRef(MOCK_CATEGORY_ID.MEDICAL),
     amount: 32_000,
     memo: "실손 보험료",
     dayOfMonth: 31,

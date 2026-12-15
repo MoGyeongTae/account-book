@@ -1,4 +1,4 @@
-import type { ExpenseCategory } from "../../_constants/categories";
+import type { CategoryRef } from "../categories/types";
 
 /*
  * 무이자 할부. 서버(account-book-server /api/installments)의 응답 모양을 그대로 쓴다.
@@ -26,7 +26,9 @@ export type InstallmentPayment = {
 
 export type InstallmentPlan = {
   id: string;
-  category: ExpenseCategory;
+  /** 내 지출 카테고리 id */
+  categoryId: string;
+  category: CategoryRef;
   memo: string;
   totalAmount: number;
   totalMonths: number;
@@ -66,7 +68,8 @@ export type InstallmentList = {
 
 /** POST /installments 본문 */
 export type InstallmentInput = {
-  category: ExpenseCategory;
+  /** 내 지출 카테고리 id(수입 카테고리면 400) */
+  categoryId: string;
   totalAmount: number;
   totalMonths: number;
   /** 1회차 날짜 YYYY-MM-DD */

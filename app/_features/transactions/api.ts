@@ -3,6 +3,11 @@ import { getToday } from "../../_lib/date";
 import { getMockCycleStartDay } from "../budgets/mockSettings";
 import { resolveBudgetPeriod } from "../budgets/period";
 import {
+  assertMockCategory,
+  getMockCategoryOrder,
+  resolveCategory,
+} from "../categories/mockStore";
+import {
   isExcludedByFilters,
   type RecurringFilters,
 } from "../recurring/filters";
@@ -85,6 +90,7 @@ function mockRange(from: string, to: string, filters?: RecurringFilters) {
     .filter(
       (transaction) => !filters || !isExcludedByFilters(transaction, filters),
     )
+    .map(resolveCategory)
     .sort(byDate);
 }
 
@@ -111,11 +117,13 @@ const mockRepository = {
       mockRange(period.from, period.to, filters),
       cycleStartDay,
       period,
+      getMockCategoryOrder(),
     );
   },
   async createTransaction(input: TransactionInput) {
     await wait();
-    const created = { ...input, id: nextMockId() } as Transaction;
+    assertMockCategory(input.categoryId, input.type);
+    const created = resolveCategory({ ...input, id: nextMockId() });
     setMockTransactions([...getMockTransactions(), created]);
     return created;
   },
@@ -129,8 +137,9 @@ const mockRepository = {
     if (current?.installmentPlanId && input.type !== "expense") {
       throw new Error("할부 회차 내역은 수입으로 바꿀 수 없습니다.");
     }
+    assertMockCategory(input.categoryId, input.type);
     // 저장된 반복 발생분은 규칙 연결을, 할부 회차 내역은 회차 정보를 유지한다.
-    const updated = {
+    const updated: Transaction = resolveCategory({
       ...input,
       id,
       recurringRuleId: current?.recurringRuleId ?? null,
@@ -140,7 +149,7 @@ const mockRepository = {
       installmentEndIndex: current?.installmentEndIndex ?? null,
       installmentTotalMonths: current?.installmentTotalMonths ?? null,
       isPrepaid: current?.isPrepaid ?? false,
-    } as Transaction;
+    });
     setMockTransactions(
       getMockTransactions().map((transaction) =>
         transaction.id === id ? updated : transaction,

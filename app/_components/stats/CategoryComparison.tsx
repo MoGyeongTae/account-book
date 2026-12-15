@@ -7,10 +7,13 @@ import {
   DoughnutController,
 } from "chart.js";
 import { useEffect, useRef, useState } from "react";
-import type { ExpenseCategory } from "../../_constants/categories";
 import {
+  CATEGORY_COLORS,
+  type CategoryColor,
   categoryDotClassName,
-  expenseCategoryColor,
+  categoryColor,
+  getCategoryColor,
+  isCategoryColor,
 } from "../../_constants/categoryColors";
 import type { TrendMonth } from "../../_features/stats/types";
 import type { CategoryShare } from "../../_features/transactions/selectors";
@@ -19,6 +22,7 @@ import {
   formatSignedWon,
   formatWon,
 } from "../../_lib/format";
+import EditCategoriesButton from "../categories/EditCategoriesButton";
 import { type ThemeName, useThemeName } from "../theme/useThemeName";
 import { LoadingLabel, Skeleton } from "../ui/Skeleton";
 import { STATS_ROW_HEIGHT, formatRate, panelClassName } from "./format";
@@ -27,7 +31,7 @@ import { STATS_ROW_HEIGHT, formatRate, panelClassName } from "./format";
 Chart.register(DoughnutController, ArcElement);
 
 type Palette = {
-  categories: Record<ExpenseCategory, string>;
+  categories: Record<CategoryColor, string>;
   panel: string;
   empty: string;
 };
@@ -35,9 +39,9 @@ type Palette = {
 function readPalette(): Palette {
   const style = getComputedStyle(document.documentElement);
   const read = (name: string) => style.getPropertyValue(name).trim();
-  const categories = {} as Record<ExpenseCategory, string>;
-  for (const [category, color] of Object.entries(expenseCategoryColor)) {
-    categories[category as ExpenseCategory] = read(color.cssVar);
+  const categories = {} as Record<CategoryColor, string>;
+  for (const color of CATEGORY_COLORS) {
+    categories[color] = read(categoryColor[color].cssVar);
   }
   return { categories, panel: read("--panel"), empty: read("--surface-hover") };
 }
@@ -58,7 +62,12 @@ function applyShares(
   dataset.data = isEmpty ? [1] : shares.map((share) => share.amount);
   dataset.backgroundColor = isEmpty
     ? [palette.empty]
-    : shares.map((share) => palette.categories[share.category]);
+    : shares.map(
+        (share) =>
+          palette.categories[
+            isCategoryColor(share.color) ? share.color : "slate"
+          ],
+      );
   dataset.hoverBackgroundColor = dataset.backgroundColor;
   dataset.borderColor = palette.panel;
   dataset.hoverBorderColor = palette.panel;
@@ -81,7 +90,7 @@ function buildRows(current: TrendMonth, previous: TrendMonth | undefined) {
     ...share,
     previous: previous
       ? (previous.expenseByCategory.find(
-          (item) => item.category === share.category,
+          (item) => item.categoryId === share.categoryId,
         )?.amount ?? 0)
       : undefined,
   }));
@@ -148,7 +157,7 @@ function Doughnut({
     if (!chart) return;
     emptyRef.current = shares.length === 0;
     const dataKey = shares
-      .map((share) => `${share.category}:${share.amount}`)
+      .map((share) => `${share.categoryId}:${share.color}:${share.amount}`)
       .join(",");
     const previous = appliedRef.current;
     appliedRef.current = { dataKey, theme };
@@ -215,14 +224,17 @@ export default function CategoryComparison({
       aria-labelledby="category-comparison-title"
       className={`${panelClassName} @container flex min-h-[450px] min-w-0 flex-col p-4 sm:min-h-0 md:p-5 ${STATS_ROW_HEIGHT}`}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2
-          id="category-comparison-title"
-          className="text-[15px] font-semibold"
-        >
-          카테고리별 지출
-        </h2>
-        <span className="text-[12px] text-fg-muted">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2
+            id="category-comparison-title"
+            className="text-[15px] font-semibold whitespace-nowrap"
+          >
+            카테고리별 지출
+          </h2>
+          <EditCategoriesButton />
+        </div>
+        <span className="shrink-0 text-[12px] whitespace-nowrap text-fg-muted">
           {previous ? `${previousLabel} 대비` : "이전 달 비교 없음"}
         </span>
       </div>
@@ -315,7 +327,7 @@ export default function CategoryComparison({
                     ? undefined
                     : row.amount - row.previous;
                 return (
-                  <li key={row.category}>
+                  <li key={row.categoryId}>
                     <button
                       type="button"
                       onMouseEnter={() => setActiveIndex(index)}
@@ -332,7 +344,7 @@ export default function CategoryComparison({
                     >
                       <span
                         aria-hidden="true"
-                        className={`${categoryDotClassName} ${expenseCategoryColor[row.category].bgClass}`}
+                        className={`${categoryDotClassName} ${getCategoryColor(row.color).bgClass}`}
                       />
                       <span className="truncate text-fg">{row.label}</span>
                       <span className="text-right text-fg tabular-nums">

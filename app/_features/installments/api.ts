@@ -2,6 +2,11 @@ import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
 import { addMonths, getToday, toMonthKey } from "../../_lib/date";
 import { formatNumber } from "../../_lib/format";
 import {
+  assertMockCategory,
+  getMockCategoryRef,
+} from "../categories/mockStore";
+import { toCategoryRef } from "../transactions/adapters";
+import {
   getMockTransactions,
   setMockTransactions,
   wait,
@@ -82,7 +87,8 @@ function toPlan(plan: MockInstallmentPlan, today: string): InstallmentPlan {
   }
   return {
     id: plan.id,
-    category: plan.category,
+    categoryId: plan.categoryId,
+    category: getMockCategoryRef(plan.categoryId),
     memo: plan.memo,
     totalAmount: plan.totalAmount,
     totalMonths: plan.totalMonths,
@@ -190,11 +196,12 @@ const mockRepository = {
       );
     if (input.memo.length > MEMO_MAX)
       throw new Error(`메모는 ${MEMO_MAX}자 이하로 입력해 주세요.`);
+    assertMockCategory(input.categoryId, "expense");
 
     mockSequence += 1;
     const plan: MockInstallmentPlan = {
       id: `local-inst-${Date.now().toString(36)}-${mockSequence}`,
-      category: input.category,
+      categoryId: input.categoryId,
       memo: input.memo,
       totalAmount,
       totalMonths,
@@ -269,26 +276,38 @@ const mockRepository = {
 };
 
 // ── NestJS API ──
+/** 응답의 category가 빠져도 화면이 깨지지 않게 채운다. */
+function toApiPlan(raw: InstallmentPlan): InstallmentPlan {
+  return { ...raw, category: toCategoryRef(raw.categoryId, raw.category) };
+}
+
 const apiRepository = {
-  fetchInstallments(today: string) {
+  async fetchInstallments(today: string) {
     const params = new URLSearchParams({ today });
-    return apiRequest<InstallmentList>(`/installments?${params.toString()}`, {
-      auth: true,
-    });
+    const list = await apiRequest<InstallmentList>(
+      `/installments?${params.toString()}`,
+      { auth: true },
+    );
+    return {
+      ...list,
+      active: list.active.map(toApiPlan),
+      completed: list.completed.map(toApiPlan),
+    };
   },
-  createInstallment(input: InstallmentInput) {
-    return apiRequest<InstallmentPlan>("/installments", {
+  async createInstallment(input: InstallmentInput) {
+    const created = await apiRequest<InstallmentPlan>("/installments", {
       method: "POST",
       body: input,
       auth: true,
     });
+    return toApiPlan(created);
   },
   async prepayInstallment(id: string, input: PrepayInput, today: string) {
     const result = await apiRequest<{ plan: InstallmentPlan }>(
       `/installments/${encodeURIComponent(id)}/prepay`,
       { method: "POST", body: { ...input, today }, auth: true },
     );
-    return result.plan;
+    return toApiPlan(result.plan);
   },
   removeInstallment(id: string) {
     return apiRequest<void>(`/installments/${encodeURIComponent(id)}`, {
