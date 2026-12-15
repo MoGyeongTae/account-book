@@ -224,17 +224,17 @@ export default function CategoryComparison({
       aria-labelledby="category-comparison-title"
       className={`${panelClassName} @container flex min-h-[450px] min-w-0 flex-col p-4 sm:min-h-0 md:p-5 ${STATS_ROW_HEIGHT}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div className="flex min-w-0 items-center gap-1">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
           <h2
             id="category-comparison-title"
-            className="text-[15px] font-semibold"
+            className="text-[15px] font-semibold whitespace-nowrap"
           >
             카테고리별 지출
           </h2>
           <EditCategoriesButton />
         </div>
-        <span className="text-[12px] text-fg-muted">
+        <span className="shrink-0 text-[12px] whitespace-nowrap text-fg-muted">
           {previous ? `${previousLabel} 대비` : "이전 달 비교 없음"}
         </span>
       </div>

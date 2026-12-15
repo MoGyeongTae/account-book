@@ -22,17 +22,17 @@ export default function CategoryBreakdown({
       className="shrink-0 border-t border-line px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-5 lg:pb-5"
     >
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-2">
           <h2
             id="category-breakdown-title"
-            className="text-[15px] font-semibold"
+            className="text-[15px] font-semibold whitespace-nowrap"
           >
             카테고리별 지출
           </h2>
           <EditCategoriesButton />
         </div>
         {summary && (
-          <span className="text-[13px] text-fg-secondary tabular-nums">
+          <span className="shrink-0 text-[13px] whitespace-nowrap text-fg-secondary tabular-nums">
             {formatWon(summary.expense)}
           </span>
         )}
