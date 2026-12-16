@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useLogout, useMe } from "../../_features/auth/queries";
 import { useAccessToken } from "../../_features/auth/useAccessToken";
 import { isApiEnabled } from "../../_lib/apiClient";
+import { normalizePathname } from "../../_lib/pathname";
+import { useIsClient } from "../../_lib/useIsClient";
 import {
   useAppStore,
   useCalendarView,
@@ -151,9 +153,12 @@ function AccountArea({ isLogin }: { isLogin: boolean }) {
 }
 
 export default function Header() {
-  const pathname = usePathname();
+  // trailingSlash 정적 export에서는 `/stats/`로 들어오므로 정규화해서 비교한다.
+  const pathname = normalizePathname(usePathname());
   const isHome = pathname === "/";
   const isLogin = pathname === "/login";
+  // 달 이동은 '오늘'에 따라 바뀌므로 정적 HTML(빌드 시점)에는 그리지 않고 마운트 뒤에 그린다.
+  const isClient = useIsClient();
 
   return (
     <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-canvas">
@@ -167,7 +172,7 @@ export default function Header() {
             가계부
           </Link>
           {!isLogin && <NavTabs pathname={pathname} />}
-          {isHome && (
+          {isHome && isClient && (
             <div className="hidden md:block">
               <MonthNavigation />
             </div>
@@ -192,7 +197,7 @@ export default function Header() {
       {/* 모바일 2줄: 월 이동 · 오늘 · + 내역 추가 */}
       {isHome && (
         <div className="flex h-13 items-center justify-between gap-2 px-2 pr-4 md:hidden">
-          <MonthNavigation />
+          {isClient ? <MonthNavigation /> : <span />}
           <AddTransactionButton />
         </div>
       )}

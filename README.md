@@ -66,8 +66,36 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## 배포 (AWS Amplify, 정적 export)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+운영 구성: 프론트 **AWS Amplify** `https://budget.kanggu7.com`, API **Lightsail** `https://budget-api.kanggu7.com/api`, DB는 기존 Supabase.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+프론트는 서버 없이 정적 파일로 배포합니다(`next.config.ts`의 `output: "export"`). `npm run build`가 `out/`에 HTML·JS·CSS를 만들고, Amplify는 그 폴더를 그대로 올립니다. 빌드 설정은 루트의 `amplify.yml`(preBuild `npm ci` → build `npm run build` → artifacts `out`, `node_modules` 캐시)입니다.
+
+- `trailingSlash: true`라서 `/stats`, `/login`은 `out/stats/index.html`, `out/login/index.html`로 나가고 링크는 `/stats/`처럼 끝에 `/`가 붙습니다. 그래서 정적 호스팅에서 직접 접속·새로고침해도 404가 나지 않습니다. 경로를 비교하는 코드는 `app/_lib/pathname.ts`의 `normalizePathname`으로 끝 `/`를 떼고 비교하세요.
+- 정적 export에서는 middleware(proxy), 서버 액션, route handler, `next.config`의 headers/redirects/rewrites, 동적 라우트(generateStaticParams 없음), 기본 이미지 최적화를 쓸 수 없습니다(`images.unoptimized: true`). 인증 리다이렉트는 지금처럼 클라이언트(`AuthGate`, `QueryProvider`)에서 합니다.
+- `NEXT_PUBLIC_API_BASE_URL`은 **빌드 때** 번들에 들어갑니다. Amplify 환경변수를 바꾸면 다시 빌드(재배포)해야 반영됩니다. 비우면 목업 모드로 빌드됩니다.
+
+### Amplify 연결 절차
+
+1. Amplify 콘솔 → **Create new app** → GitHub → 이 저장소 → 운영 브랜치 **`main`** 연결.
+2. 빌드 설정은 저장소의 `amplify.yml`을 그대로 씁니다(콘솔에서 감지됨). 프레임워크가 SSR(Next.js – SSR)로 잡히면 정적 호스팅(**Web** / 정적 사이트)으로 바꾸세요. 산출물은 `out/`입니다.
+3. **환경 변수**(App settings → Environment variables, 브랜치 `main`):
+   - `NEXT_PUBLIC_API_BASE_URL=https://budget-api.kanggu7.com/api`
+4. 저장 후 배포가 끝나면 `https://<branch>.<app-id>.amplifyapp.com`에서 `/`, `/login/`, `/stats/` 직접 접속을 확인합니다.
+5. **Custom domains** → `kanggu7.com` 추가 → 서브도메인 `budget` → `main` 매핑. DNS가 Route 53이 아니면 Amplify가 보여 주는 CNAME(인증서 검증용 + `budget` 레코드)을 DNS에 추가하고, 인증서 발급·활성화를 기다립니다.
+6. (선택) Rewrites and redirects에 없는 경로용 규칙을 추가합니다: source `/<*>`, target `/404.html`, type `404 (Rewrite)`. Next가 `out/404.html`을 만듭니다.
+
+API 서버 쪽 확인 사항(account-book-server): `FRONTEND_ORIGIN=https://budget.kanggu7.com`(CORS·refresh 쿠키). 프론트와 API가 같은 사이트(`kanggu7.com`)의 서브도메인이라 refresh 쿠키가 동일 사이트 요청으로 전달됩니다.
+
+### 운영 브랜치
+
+작업 브랜치는 `dev`이고 Amplify는 `main`을 배포합니다. `main`에는 `dev`에 없는 커밋이 있으므로, **운영 브랜치(main)로 dev를 올리는 방법은 오너가 결정**합니다.
+
+### 추후 S3 + CloudFront로 옮길 때
+
+산출물이 같은 `out/`이라 코드 변경 없이 옮길 수 있습니다.
+
+1. `NEXT_PUBLIC_API_BASE_URL=https://budget-api.kanggu7.com/api npm run build` 후 `aws s3 sync out/ s3://<bucket> --delete`(퍼블릭 차단 + CloudFront OAC로만 읽기).
+2. CloudFront 배포: 기본 루트 객체 `index.html`. S3 REST 오리진은 `/stats/` → `stats/index.html`을 자동으로 찾지 않으므로, 끝이 `/`인 요청에 `index.html`을 붙이는 CloudFront Function(viewer request)을 둡니다(`/stats`처럼 `/` 없이 오면 `/stats/`로 301). 403/404는 `/404.html`로 응답.
+3. ACM 인증서(us-east-1) + 대체 도메인 `budget.kanggu7.com`, DNS를 CloudFront로 전환. 배포 후 `aws cloudfront create-invalidation --paths "/*"`.
