@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, setSessionExpiredHandler } from "../_lib/apiClient";
+import { normalizePathname } from "../_lib/pathname";
 
 /** 4xx(인증·검증 오류)는 다시 시도해도 같으므로 바로 보여 주고, 네트워크·5xx만 한 번 더 시도한다. */
 function shouldRetry(failureCount: number, error: Error) {
@@ -31,7 +32,8 @@ export default function QueryProvider({
   useEffect(() => {
     setSessionExpiredHandler(() => {
       queryClient.clear();
-      if (window.location.pathname !== "/login") router.replace("/login");
+      if (normalizePathname(window.location.pathname) !== "/login")
+        router.replace("/login");
     });
     return () => setSessionExpiredHandler(null);
   }, [queryClient, router]);

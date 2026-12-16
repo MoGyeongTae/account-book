@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useMe } from "../../_features/auth/queries";
 import { useAccessToken } from "../../_features/auth/useAccessToken";
 import { isApiEnabled } from "../../_lib/apiClient";
+import { useIsClient } from "../../_lib/useIsClient";
 
 /*
  * 실연동 모드의 화면 접근 제어. 목업 모드에서는 아무것도 막지 않는다.
@@ -31,13 +32,17 @@ function SessionLoading({ label }: { label: string }) {
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const token = useAccessToken();
+  const isClient = useIsClient();
   const shouldRedirect = isApiEnabled && token === null;
 
   useEffect(() => {
     if (shouldRedirect) router.replace("/login");
   }, [shouldRedirect, router]);
 
-  if (!isApiEnabled) return children;
+  // 정적 export HTML에는 빌드한 날의 '오늘'이 박히므로, 목업 모드도 마운트 뒤에 그린다.
+  if (!isApiEnabled) {
+    return isClient ? children : <SessionLoading label="불러오는 중…" />;
+  }
   if (!token) return <SessionLoading label="로그인 상태를 확인하는 중…" />;
   return children;
 }
