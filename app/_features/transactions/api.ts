@@ -24,6 +24,7 @@ import {
 import {
   type MonthSummaryModel,
   type ServerMonthlySummary,
+  type ServerSearchResult,
   type ServerTransaction,
   summarizeTransactions,
   toMonthSummary,
@@ -37,6 +38,12 @@ import {
   setMockTransactions,
   wait,
 } from "./mockStore";
+import {
+  SEARCH_PAGE_SIZE,
+  type SearchPage,
+  type SearchParams,
+  searchTransactionList,
+} from "./search";
 import type { Transaction, TransactionInput } from "./types";
 
 /*
@@ -45,6 +52,8 @@ import type { Transaction, TransactionInput } from "./types";
  * 호출부(queries.ts)는 어느 쪽인지 모른다.
  *
  *   fetchTransactionsInRange GET   /transactions?from=YYYY-MM-DD&to=YYYY-MM-DD (양 끝 포함)
+ *   searchTransactions      GET    /transactions/search?from=&to=&sort=&page=&limit=
+ *                                  [&q=][&type=][&kind=][&categoryIds=a,b]
  *   fetchMonthSummary       GET    /summary/monthly?month=YYYY-MM
  *                                  [&includeRecurringExpense=false][&includeRecurringIncome=false]
  *   createTransaction       POST   /transactions
@@ -108,6 +117,17 @@ function assertSaved(id: string, action: string) {
 const mockRepository = {
   async fetchTransactionsInRange(from: string, to: string) {
     return mockRange(from, to);
+  },
+  async searchTransactions(
+    params: SearchParams,
+    page: number,
+  ): Promise<SearchPage> {
+    await wait();
+    return searchTransactionList(
+      mockRange(params.from, params.to),
+      params,
+      page,
+    );
   },
   async fetchMonthSummary(month: string, filters: RecurringFilters) {
     // 서버와 같이, 저장된 예산 시작일로 정한 기간을 집계한다.
@@ -183,6 +203,29 @@ const apiRepository = {
     );
     return toTransactions(rows);
   },
+  async searchTransactions(
+    params: SearchParams,
+    page: number,
+  ): Promise<SearchPage> {
+    const query = new URLSearchParams({
+      from: params.from,
+      to: params.to,
+      sort: params.sort,
+      page: String(page),
+      limit: String(SEARCH_PAGE_SIZE),
+    });
+    if (params.q) query.set("q", params.q);
+    if (params.type) query.set("type", params.type);
+    if (params.kind) query.set("kind", params.kind);
+    if (params.categoryIds.length > 0)
+      query.set("categoryIds", params.categoryIds.join(","));
+    const result = await apiRequest<ServerSearchResult>(
+      `/transactions/search?${query.toString()}`,
+      { auth: true },
+    );
+    // 목록(toTransactions)과 달리 서버가 정한 정렬 순서를 그대로 쓴다.
+    return { ...result, items: result.items.map(toTransaction) };
+  },
   async fetchMonthSummary(month: string, filters: RecurringFilters) {
     const params = new URLSearchParams({ month });
     if (!filters.includeRecurringExpense)
@@ -225,6 +268,14 @@ export function fetchTransactionsInRange(
   to: string,
 ): Promise<Transaction[]> {
   return repository.fetchTransactionsInRange(from, to);
+}
+
+/** 조건에 맞는 거래 한 페이지(1부터)와 전체 기준 건수·합계 */
+export function searchTransactions(
+  params: SearchParams,
+  page: number,
+): Promise<SearchPage> {
+  return repository.searchTransactions(params, page);
 }
 
 /** filters가 false인 유형의 반복 항목(날짜 무관)을 합계에서 뺀 요약 */

@@ -41,7 +41,7 @@ export function validateSchedule(
   return next;
 }
 
-function ChevronDown() {
+export function ChevronDown() {
   return (
     <svg
       viewBox="0 0 16 16"

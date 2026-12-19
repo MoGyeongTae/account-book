@@ -1,6 +1,7 @@
 import {
   keepPreviousData,
   queryOptions,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -10,20 +11,25 @@ import {
   fetchMonthSummary,
   fetchTransactionsInRange,
   removeTransaction,
+  searchTransactions,
   updateTransaction,
 } from "./api";
 import { installmentKeys } from "../installments/keys";
 import type { RecurringFilters } from "../recurring/filters";
+import type { SearchParams } from "./search";
 import type { TransactionInput } from "./types";
 
 /**
- * 기간 목록과 월 요약을 같은 루트 키 아래에 둔다.
- * 루트 키 하나만 무효화하면 요약·캘린더·선택일 내역·카테고리가 함께 다시 받아진다.
+ * 기간 목록, 검색 결과, 월 요약을 같은 루트 키 아래에 둔다.
+ * 루트 키 하나만 무효화하면 요약·캘린더·선택일 내역·카테고리·내역 검색이 함께 다시 받아진다.
+ * 내역·정기·할부·카테고리 변경은 모두 이 루트 키를 무효화한다.
  */
 export const transactionKeys = {
   all: ["transactions"] as const,
   range: (from: string, to: string) =>
     [...transactionKeys.all, "range", from, to] as const,
+  search: (params: SearchParams) =>
+    [...transactionKeys.all, "search", params] as const,
   summary: (month: string, filters: RecurringFilters) =>
     [
       ...transactionKeys.all,
@@ -61,6 +67,24 @@ export function useRangeTransactions(
 ) {
   return useQuery({
     ...rangeTransactionsQuery(range.from, range.to),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * 거래 내역 검색(50건씩). 조건을 바꾸는 동안에는 이전 결과를 남긴다.
+ * 이전 결과를 새 정렬의 모양(날짜 그룹/단일 리스트)으로 그리지 않도록 페이지에 조건을 함께 담는다.
+ */
+export function useSearchTransactions(params: SearchParams, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: transactionKeys.search(params),
+    queryFn: async ({ pageParam }) => ({
+      ...(await searchTransactions(params, pageParam)),
+      params,
+    }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     enabled,
     placeholderData: keepPreviousData,
   });

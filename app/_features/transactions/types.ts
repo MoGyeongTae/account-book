@@ -88,3 +88,16 @@ export function formatInstallmentRange(
     ? `${range}/${installment.totalMonths}`
     : range;
 }
+
+/**
+ * 정기·할부 내역의 짧은 라벨. 아직 오지 않은 예정 항목은 '예정', 일반 내역은 null.
+ * 할부는 '할부 2/6', 선결제는 '할부 1/3 · 선결제', 여러 회차를 합친 선결제는 '할부 1~2/3 · 선결제'.
+ */
+export function getTransactionLabel(transaction: Transaction) {
+  const installment = getInstallment(transaction);
+  if (installment)
+    return `할부 ${formatInstallmentRange(installment)}${installment.isPrepaid ? " · 선결제" : ""}`;
+  if (transaction.isUpcoming) return "예정";
+  if (getOccurrence(transaction)) return "정기";
+  return null;
+}

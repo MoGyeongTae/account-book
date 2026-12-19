@@ -39,7 +39,7 @@ npm run dev                  # http://localhost:3000
 
 ## 통계 화면 (/stats)
 
-헤더의 **캘린더 · 통계** 탭으로 오갑니다. 실연동 모드에서는 `GET /api/summary/trend?month=YYYY-MM&months=6`(각 달은 같은 필터의 `/api/summary/monthly`와 같은 숫자)을, 목업 모드에서는 달마다 홈과 같은 목업 요약·예산을 모아 같은 모양을 만듭니다(`app/_features/stats/api.ts`). 그래서 목업에서도 통계 숫자가 홈 숫자와 같습니다.
+헤더의 **캘린더 · 내역 · 통계** 탭으로 오갑니다. 실연동 모드에서는 `GET /api/summary/trend?month=YYYY-MM&months=6`(각 달은 같은 필터의 `/api/summary/monthly`와 같은 숫자)을, 목업 모드에서는 달마다 홈과 같은 목업 요약·예산을 모아 같은 모양을 만듭니다(`app/_features/stats/api.ts`). 그래서 목업에서도 통계 숫자가 홈 숫자와 같습니다.
 
 - 맨 위: `< YYYY년 M월 >` · 오늘, 그리고 홈과 같은 **고정 지출 포함 / 고정 수입 포함** 스위치(같은 localStorage 키를 써서 두 화면이 함께 바뀝니다). 예산 시작일이 1이 아니면 그 달의 예산 기간을 달 아래에 붙입니다.
 - 창(최근 6개월)과 선택한 달
@@ -48,6 +48,16 @@ npm run dev                  # http://localhost:3000
   - 데이터가 실제로 바뀔 때(지출만 ↔ 지출·수입, 창 이동, 스위치)만 240ms 전환을 쓰고, 동작 줄이기 설정이면 바로 그립니다. 테마를 바꾸면 같은 차트를 다시 칠합니다.
 - 창의 첫 달은 이전 달이 창 밖이라 "이전 달 비교 없음"으로 표시합니다.
 - 차트는 Chart.js(막대 컨트롤러·막대·카테고리/선형 축·툴팁만 등록)이고, 팔레트는 `app/globals.css`의 `--chart-*` 변수가 한 곳입니다.
+
+## 내역 화면 (/history)
+
+기간 안의 거래를 검색·필터·정렬해서 봅니다. 실연동 모드는 `GET /api/transactions/search`를, 목업 모드는 같은 규칙의 순수 함수(`app/_features/transactions/search.ts`)를 씁니다.
+
+- 조건: 메모 검색(250ms 디바운스, 대소문자 무시, `%`·`_`는 글자 그대로), 기간(이번 달 · 최근 3개월 · 올해 · 직접 선택), 유형, 성격(단건 · 정기 · 할부), 카테고리 여러 개. 프리셋 기간은 예산 시작일과 무관한 달력 기준이고, 최근 3개월은 이번 달과 앞의 두 달입니다. 이번 달·올해의 남은 날도 들어가 예정 항목이 함께 보입니다.
+- 직접 선택한 기간이 비었거나, 시작일이 종료일보다 늦거나, 732일을 넘으면 요청을 보내지 않고 이유를 보여 줍니다.
+- 위쪽 숫자 4칸은 **조건에 맞는 전체 항목** 기준이고, 날짜 그룹의 소계는 **화면에 보이는 항목** 기준입니다. 목록은 50건씩 더 받습니다.
+- 날짜순은 날짜별 그룹, 금액순은 날짜가 붙은 단일 리스트입니다. 행을 누르면 홈 일별 내역과 같은 수정 드로어가 열립니다.
+- 검색 결과 캐시는 거래 루트 키 아래에 있어서 내역·정기·할부·카테고리를 바꾸면 함께 다시 받습니다.
 
 ## 카테고리 (사용자별)
 
@@ -82,7 +92,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 2. 빌드 설정은 저장소의 `amplify.yml`을 그대로 씁니다(콘솔에서 감지됨). 프레임워크가 SSR(Next.js – SSR)로 잡히면 정적 호스팅(**Web** / 정적 사이트)으로 바꾸세요. 산출물은 `out/`입니다.
 3. **환경 변수**(App settings → Environment variables, 브랜치 `main`):
    - `NEXT_PUBLIC_API_BASE_URL=https://budget-api.kanggu7.com/api`
-4. 저장 후 배포가 끝나면 `https://<branch>.<app-id>.amplifyapp.com`에서 `/`, `/login/`, `/stats/` 직접 접속을 확인합니다.
+4. 저장 후 배포가 끝나면 `https://<branch>.<app-id>.amplifyapp.com`에서 `/`, `/login/`, `/history/`, `/stats/` 직접 접속을 확인합니다.
 5. **Custom domains** → `kanggu7.com` 추가 → 서브도메인 `budget` → `main` 매핑. DNS가 Route 53이 아니면 Amplify가 보여 주는 CNAME(인증서 검증용 + `budget` 레코드)을 DNS에 추가하고, 인증서 발급·활성화를 기다립니다.
 6. (선택) Rewrites and redirects에 없는 경로용 규칙을 추가합니다: source `/<*>`, target `/404.html`, type `404 (Rewrite)`. Next가 `out/404.html`을 만듭니다.
 
