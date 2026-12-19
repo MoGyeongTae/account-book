@@ -12,3 +12,11 @@ export const primaryButtonClassName =
 
 export const secondaryButtonClassName =
   "inline-flex h-10 items-center justify-center rounded-lg border border-line px-4 text-[14px] font-medium text-fg-secondary transition-colors duration-[180ms] hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
+
+/** 되돌릴 수 없는 동작을 확정하는 버튼 */
+export const dangerButtonClassName =
+  "inline-flex h-10 items-center justify-center rounded-lg bg-danger px-4 text-[14px] font-semibold text-canvas transition-opacity duration-[180ms] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50 motion-reduce:transition-none";
+
+/** 폼 하단 왼쪽에서 삭제 확인을 여는 빨간 텍스트 버튼 */
+export const dangerTextButtonClassName =
+  "-ml-2 inline-flex h-11 items-center rounded-lg px-2 text-[14px] font-medium whitespace-nowrap text-danger transition-colors duration-[180ms] hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-danger disabled:opacity-50 motion-reduce:transition-none lg:h-10";

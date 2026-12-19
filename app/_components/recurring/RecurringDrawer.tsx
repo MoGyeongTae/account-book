@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useInstallments } from "../../_features/installments/queries";
 import { useRecurringRules } from "../../_features/recurring/queries";
+import type { RecurringRule } from "../../_features/recurring/types";
 import { type RecurringDrawerTab, useRecurringDrawer } from "../../_stores";
 import InstallmentPanel from "../installments/InstallmentPanel";
 import { focusFirstElement, useDialogFocus } from "../ui/useDialogFocus";
@@ -124,9 +125,13 @@ export default function RecurringDrawer() {
     focusFirstElement(panelRef.current);
   }, [viewKey, isOpen]);
 
+  // 폼에서 지우는 중인 규칙. 다시 받은 목록에서 먼저 빠져도 목록으로 돌아갈 때까지
+  // '찾지 못했어요' 안내가 비치지 않게 폼을 그대로 둔다.
+  const [removingRule, setRemovingRule] = useState<RecurringRule | null>(null);
   const editingRule =
     view.kind === "edit"
-      ? rulesQuery.data?.rules.find((rule) => rule.id === view.ruleId)
+      ? (rulesQuery.data?.rules.find((rule) => rule.id === view.ruleId) ??
+        (removingRule?.id === view.ruleId ? removingRule : undefined))
       : undefined;
 
   const title =
@@ -171,6 +176,7 @@ export default function RecurringDrawer() {
         mode="edit"
         rule={editingRule}
         onDone={showList}
+        onRemoving={setRemovingRule}
       />
     );
   } else {
