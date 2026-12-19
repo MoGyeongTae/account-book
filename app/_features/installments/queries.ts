@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToday } from "../../_lib/useToday";
+import { useToast } from "../../_stores/useToast";
 import { budgetKeys } from "../budgets/queries";
 import { transactionKeys } from "../transactions/queries";
 import {
@@ -36,26 +37,38 @@ function useInvalidateInstallments() {
 
 export function useCreateInstallment() {
   const invalidate = useInvalidateInstallments();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: (input: InstallmentInput) => createInstallment(input),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("할부 내역을 등록했습니다");
+      return invalidate();
+    },
   });
 }
 
 export function usePrepayInstallment() {
   const invalidate = useInvalidateInstallments();
   const today = useToday();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: PrepayInput }) =>
       prepayInstallment(id, input, today),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("선결제를 반영했습니다");
+      return invalidate();
+    },
   });
 }
 
 export function useRemoveInstallment() {
   const invalidate = useInvalidateInstallments();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: (id: string) => removeInstallment(id),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("할부 내역을 삭제했습니다");
+      return invalidate();
+    },
   });
 }

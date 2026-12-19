@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useToast } from "../../_stores/useToast";
 import { installmentKeys } from "../installments/keys";
 import { recurringKeys } from "../recurring/queries";
 import { transactionKeys } from "../transactions/queries";
@@ -59,18 +60,26 @@ function useInvalidateCategories() {
 
 export function useCreateCategory() {
   const invalidate = useInvalidateCategories();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: (input: CategoryInput) => createCategory(input),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("카테고리를 추가했습니다");
+      return invalidate();
+    },
   });
 }
 
 export function useUpdateCategory() {
   const invalidate = useInvalidateCategories();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: CategoryPatch }) =>
       updateCategory(id, patch),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("카테고리를 수정했습니다");
+      return invalidate();
+    },
   });
 }
 
@@ -115,6 +124,7 @@ export function useReorderCategories() {
 export function useRemoveCategory() {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateCategories();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: ({
       id,
@@ -123,7 +133,10 @@ export function useRemoveCategory() {
       id: string;
       replacementCategoryId?: string;
     }) => removeCategory(id, replacementCategoryId),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("카테고리를 삭제했습니다");
+      return invalidate();
+    },
     // 그사이 사용 건수가 바뀌었을 수 있으니(대체 필요 등) 목록을 다시 받아 확인 화면을 맞춘다.
     onError: () =>
       queryClient.invalidateQueries({ queryKey: categoryKeys.all }),

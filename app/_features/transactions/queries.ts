@@ -6,6 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useToast } from "../../_stores/useToast";
 import {
   createTransaction,
   fetchMonthSummary,
@@ -119,25 +120,37 @@ function useInvalidateTransactions() {
 
 export function useCreateTransaction() {
   const invalidate = useInvalidateTransactions();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: (input: TransactionInput) => createTransaction(input),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("내역을 저장했습니다");
+      return invalidate();
+    },
   });
 }
 
 export function useUpdateTransaction() {
   const invalidate = useInvalidateTransactions();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: TransactionInput }) =>
       updateTransaction(id, input),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("내역을 수정했습니다");
+      return invalidate();
+    },
   });
 }
 
 export function useRemoveTransaction() {
   const invalidate = useInvalidateTransactions();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: (id: string) => removeTransaction(id),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("내역을 삭제했습니다");
+      return invalidate();
+    },
   });
 }
