@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type ToastTone = "success" | "error";
+export type ToastTone = "success" | "error" | "warning" | "info";
 
 interface ToastState {
   /** 마지막으로 띄운 토스트. 닫힌 뒤에도 사라지는 전환 동안 그리도록 남겨 둔다. */
