@@ -24,7 +24,8 @@ import {
 const iconButtonClassName =
   "inline-flex size-9 shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors duration-[180ms] hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:opacity-50 motion-reduce:transition-none lg:size-8";
 
-function ruleName(rule: RecurringRule) {
+/** 화면에 보여 줄 규칙 이름. 메모가 비어 있으면 카테고리 이름을 쓴다. */
+export function ruleName(rule: RecurringRule) {
   return rule.memo || rule.category.name;
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { useTypeCategories } from "../../_features/categories/queries";
 import { useCreateInstallment } from "../../_features/installments/queries";
 import {
@@ -9,6 +9,7 @@ import {
 } from "../../_features/recurring/projection";
 import {
   useCreateRecurringRule,
+  useRemoveRecurringRule,
   useSaveOccurrence,
   useSkipOccurrence,
 } from "../../_features/recurring/queries";
@@ -34,12 +35,15 @@ import {
 } from "../recurring/scheduleFields";
 import SegmentedControl from "../ui/SegmentedControl";
 import {
+  dangerButtonClassName,
+  dangerTextButtonClassName,
   fieldErrorClassName,
   fieldLabelClassName,
   inputClassName,
   primaryButtonClassName,
   secondaryButtonClassName,
 } from "../ui/styles";
+import { useConfirmFocus } from "../ui/useConfirmFocus";
 import {
   AmountField,
   CategoryField,
@@ -89,7 +93,8 @@ type Done = (savedDate?: string) => void;
 /**
  * create: 새 내역, edit: 직접 만든(또는 저장된) 내역 수정·삭제,
  * occurrence: 정기 내역의 한 달 발생분. 저장은 그 달만 실제 내역으로 저장하고(PUT occurrences),
- * 삭제 대신 그 달을 건너뛴다(DELETE occurrences). 유형은 규칙을 따르고 날짜는 그 달 안에서만 고른다.
+ * 삭제는 그 달만 건너뛰기(DELETE occurrences)와 규칙 삭제(DELETE /recurring/:id) 중에 고른다.
+ * 유형은 규칙을 따르고 날짜는 그 달 안에서만 고른다.
  * installment: 할부 회차 내역. 그 회차만 고친다(PATCH /transactions/:id). 유형은 지출로 고정.
  * create에서만 결제 방식(단건 · 매월 고정 · 할부)을 고른다. 매월 고정은 POST /recurring,
  * 할부(지출만)는 POST /installments로 저장한다.
@@ -154,12 +159,16 @@ export default function TransactionForm(props: TransactionFormProps) {
   );
   const [endMonth, setEndMonth] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { triggerRef, cancelRef } = useConfirmFocus(confirmingDelete);
 
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
   const removeTransactionMutation = useRemoveTransaction();
   const saveOccurrenceMutation = useSaveOccurrence();
   const skipOccurrenceMutation = useSkipOccurrence();
+  const removeRuleMutation = useRemoveRecurringRule();
+  // isPending이 화면에 반영되기 전에 들어온 두 번째 클릭(더블클릭)을 막는다.
+  const isRemoving = useRef(false);
   const createRuleMutation = useCreateRecurringRule();
   const createInstallmentMutation = useCreateInstallment();
   const activeMutation =
@@ -172,11 +181,16 @@ export default function TransactionForm(props: TransactionFormProps) {
       : props.mode === "occurrence"
         ? saveOccurrenceMutation
         : updateMutation;
-  const removeMutation = occurrence
-    ? skipOccurrenceMutation
-    : removeTransactionMutation;
-  const isBusy = activeMutation.isPending || removeMutation.isPending;
-  const submitError = activeMutation.error ?? removeMutation.error;
+  const isBusy =
+    activeMutation.isPending ||
+    removeTransactionMutation.isPending ||
+    skipOccurrenceMutation.isPending ||
+    removeRuleMutation.isPending;
+  // 정기 내역의 삭제 범위를 고르는 동안에는 앞서 실패한 저장 오류 대신 삭제 오류만 보여 준다.
+  const submitError =
+    occurrence && confirmingDelete
+      ? (skipOccurrenceMutation.error ?? removeRuleMutation.error)
+      : (activeMutation.error ?? removeTransactionMutation.error);
 
   const resetCreateMutations = () => {
     createMutation.reset();
@@ -239,7 +253,7 @@ export default function TransactionForm(props: TransactionFormProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isBusy) return;
+    if (isBusy || confirmingDelete) return;
 
     const nextErrors = validate();
     setErrors(nextErrors);
@@ -327,15 +341,45 @@ export default function TransactionForm(props: TransactionFormProps) {
   const handleRemove = async () => {
     if (props.mode === "create") return;
     try {
-      if (props.mode === "occurrence") {
-        await skipOccurrenceMutation.mutateAsync(props.occurrence);
-      } else {
-        await removeTransactionMutation.mutateAsync(props.transaction.id);
-      }
+      await removeTransactionMutation.mutateAsync(props.transaction.id);
       props.onDone();
     } catch {
       // 에러 메시지는 submitError로 표시한다.
     }
+  };
+
+  const handleSkipOccurrence = async () => {
+    if (!occurrence || isBusy || isRemoving.current) return;
+    isRemoving.current = true;
+    removeRuleMutation.reset();
+    try {
+      await skipOccurrenceMutation.mutateAsync(occurrence);
+      props.onDone();
+    } catch {
+      // 에러 메시지는 submitError로 표시한다.
+    } finally {
+      isRemoving.current = false;
+    }
+  };
+
+  const handleRemoveRule = async () => {
+    if (!occurrence || isBusy || isRemoving.current) return;
+    isRemoving.current = true;
+    skipOccurrenceMutation.reset();
+    try {
+      await removeRuleMutation.mutateAsync(occurrence.ruleId);
+      props.onDone();
+    } catch {
+      // 에러 메시지는 submitError로 표시한다.
+    } finally {
+      isRemoving.current = false;
+    }
+  };
+
+  const cancelOccurrenceDelete = () => {
+    skipOccurrenceMutation.reset();
+    removeRuleMutation.reset();
+    setConfirmingDelete(false);
   };
 
   const dateErrorId = `${formId}-date-error`;
@@ -553,14 +597,64 @@ export default function TransactionForm(props: TransactionFormProps) {
           {submitError ? submitError.message : ""}
         </p>
 
-        {confirmingDelete && props.mode !== "create" ? (
+        {confirmingDelete && occurrence ? (
+          <div
+            key="occurrence-delete"
+            role="group"
+            aria-labelledby={`${formId}-delete-title`}
+            aria-describedby={`${formId}-delete-description`}
+          >
+            <p
+              id={`${formId}-delete-title`}
+              className="text-[14px] font-medium text-fg"
+            >
+              이 정기 내역을 어떻게 삭제할까요?
+            </p>
+            <p
+              id={`${formId}-delete-description`}
+              className="mt-1 text-[13px] leading-5 break-keep text-fg-secondary"
+            >
+              ‘이번 달만 건너뛰기’는 이번 달 내역만 숨겨요.
+              <br />
+              ‘정기 규칙 삭제’는 매월 반복을 없애서 지난 달의 예정 내역도 함께
+              사라지고, 따로 수정해 저장한 달만 일반 내역으로 남아요.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={handleSkipOccurrence}
+                disabled={isBusy}
+                className={`${secondaryButtonClassName} h-11 px-2 whitespace-nowrap lg:h-10`}
+              >
+                {skipOccurrenceMutation.isPending
+                  ? "건너뛰는 중…"
+                  : "이번 달만 건너뛰기"}
+              </button>
+              <button
+                type="button"
+                onClick={handleRemoveRule}
+                disabled={isBusy}
+                className={`${dangerButtonClassName} h-11 px-2 whitespace-nowrap lg:h-10`}
+              >
+                {removeRuleMutation.isPending ? "삭제 중…" : "정기 규칙 삭제"}
+              </button>
+              <button
+                type="button"
+                ref={cancelRef}
+                onClick={cancelOccurrenceDelete}
+                disabled={isBusy}
+                className={`${secondaryButtonClassName} col-span-2 h-11 lg:h-10`}
+              >
+                취소
+              </button>
+            </div>
+          </div>
+        ) : confirmingDelete && props.mode !== "create" ? (
           <div className="flex items-center gap-2">
             <p className="flex-1 text-[13px] text-fg-secondary">
-              {occurrence
-                ? "이번 달만 건너뛸까요?"
-                : installment
-                  ? "이 회차 내역만 삭제할까요?"
-                  : "이 내역을 삭제할까요?"}
+              {installment
+                ? "이 회차 내역만 삭제할까요?"
+                : "이 내역을 삭제할까요?"}
             </p>
             <button
               type="button"
@@ -574,15 +668,9 @@ export default function TransactionForm(props: TransactionFormProps) {
               type="button"
               onClick={handleRemove}
               disabled={isBusy}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-danger lg:h-10 px-4 text-[14px] font-semibold text-canvas transition-opacity duration-[180ms] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50 motion-reduce:transition-none"
+              className={`${dangerButtonClassName} h-11 lg:h-10`}
             >
-              {occurrence
-                ? removeMutation.isPending
-                  ? "건너뛰는 중…"
-                  : "건너뛰기"
-                : removeMutation.isPending
-                  ? "삭제 중…"
-                  : "삭제"}
+              {removeTransactionMutation.isPending ? "삭제 중…" : "삭제"}
             </button>
           </div>
         ) : (
@@ -590,15 +678,12 @@ export default function TransactionForm(props: TransactionFormProps) {
             {props.mode !== "create" && (
               <button
                 type="button"
+                ref={occurrence ? triggerRef : undefined}
                 onClick={() => setConfirmingDelete(true)}
                 disabled={isBusy}
-                className="-ml-2 inline-flex h-11 items-center rounded-lg px-2 text-[14px] whitespace-nowrap lg:h-10 font-medium text-danger transition-colors duration-[180ms] hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-danger disabled:opacity-50 motion-reduce:transition-none"
+                className={dangerTextButtonClassName}
               >
-                {occurrence
-                  ? "이번 달 건너뛰기"
-                  : installment
-                    ? "이 회차 삭제"
-                    : "삭제"}
+                {installment ? "이 회차 삭제" : "삭제"}
               </button>
             )}
             <button

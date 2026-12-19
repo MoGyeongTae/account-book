@@ -1,10 +1,11 @@
 "use client";
 
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { useTypeCategories } from "../../_features/categories/queries";
 import { currentMonth } from "../../_features/recurring/api";
 import {
   useCreateRecurringRule,
+  useRemoveRecurringRule,
   useUpdateRecurringRule,
 } from "../../_features/recurring/queries";
 import type {
@@ -15,12 +16,15 @@ import type { TransactionType } from "../../_features/transactions/types";
 import { useCategoryManager } from "../../_stores";
 import SegmentedControl from "../ui/SegmentedControl";
 import {
+  dangerButtonClassName,
+  dangerTextButtonClassName,
   fieldErrorClassName,
   fieldLabelClassName,
   inputClassName,
   primaryButtonClassName,
   secondaryButtonClassName,
 } from "../ui/styles";
+import { useConfirmFocus } from "../ui/useConfirmFocus";
 import {
   AmountField,
   CategoryField,
@@ -29,6 +33,7 @@ import {
   resolveCategoryId,
   validateAmount,
 } from "../transactions/fields";
+import { ruleName } from "./RecurringRuleList";
 import {
   DayOfMonthField,
   MonthRangeFields,
@@ -41,9 +46,15 @@ type FieldErrors = Partial<
 
 type RecurringRuleFormProps =
   | { mode: "create"; onDone: () => void }
-  | { mode: "edit"; rule: RecurringRule; onDone: () => void };
+  | {
+      mode: "edit";
+      rule: RecurringRule;
+      onDone: () => void;
+      /** 규칙 삭제를 시작할 때. 목록에서 먼저 빠져도 끝날 때까지 폼을 유지하게 한다. */
+      onRemoving: (rule: RecurringRule) => void;
+    };
 
-/** 정기 내역(반복 규칙) 추가·수정 폼 */
+/** 정기 내역(반복 규칙) 추가·수정 폼. 수정일 때만 규칙을 지울 수 있다. */
 export default function RecurringRuleForm(props: RecurringRuleFormProps) {
   const initial = props.mode === "edit" ? props.rule : null;
   const formId = useId();
@@ -64,11 +75,18 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
   );
   const [endMonth, setEndMonth] = useState(initial?.endMonth ?? "");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { triggerRef, cancelRef } = useConfirmFocus(confirmingDelete);
 
   const createMutation = useCreateRecurringRule();
   const updateMutation = useUpdateRecurringRule();
   const mutation = props.mode === "create" ? createMutation : updateMutation;
-  const isBusy = mutation.isPending;
+  const removeMutation = useRemoveRecurringRule();
+  // isPending이 화면에 반영되기 전에 들어온 두 번째 클릭(더블클릭)을 막는다.
+  const isRemoving = useRef(false);
+  const isBusy = mutation.isPending || removeMutation.isPending;
+  // 삭제를 확인하는 동안에는 앞서 실패한 저장 오류 대신 삭제 오류만 보여 준다.
+  const submitError = confirmingDelete ? removeMutation.error : mutation.error;
 
   const handleTypeChange = (next: TransactionType) => {
     setType(next);
@@ -88,7 +106,7 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isBusy) return;
+    if (isBusy || confirmingDelete) return;
 
     const nextErrors = validate();
     setErrors(nextErrors);
@@ -118,6 +136,25 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
     } catch {
       // 에러 메시지는 아래 alert로 표시한다.
     }
+  };
+
+  const handleRemove = async () => {
+    if (props.mode !== "edit" || isBusy || isRemoving.current) return;
+    isRemoving.current = true;
+    props.onRemoving(props.rule);
+    try {
+      await removeMutation.mutateAsync(props.rule.id);
+      props.onDone();
+    } catch {
+      // 에러 메시지는 아래 alert로 표시한다.
+    } finally {
+      isRemoving.current = false;
+    }
+  };
+
+  const cancelDelete = () => {
+    removeMutation.reset();
+    setConfirmingDelete(false);
   };
 
   const clearError = (field: keyof FieldErrors) => {
@@ -216,25 +253,78 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
           role="alert"
           className={`${fieldErrorClassName} mb-3 whitespace-pre-line empty:hidden`}
         >
-          {mutation.error ? mutation.error.message : ""}
+          {submitError ? submitError.message : ""}
         </p>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={props.onDone}
-            disabled={isBusy}
-            className={`${secondaryButtonClassName} ml-auto h-11 flex-1 lg:h-10 lg:flex-none`}
+        {confirmingDelete && props.mode === "edit" ? (
+          <div
+            key="rule-delete"
+            role="group"
+            aria-labelledby={`${formId}-delete-title`}
+            aria-describedby={`${formId}-delete-description`}
           >
-            취소
-          </button>
-          <button
-            type="submit"
-            disabled={isBusy}
-            className={`${primaryButtonClassName} h-11 min-w-[5.5rem] flex-1 lg:h-10 lg:flex-none`}
-          >
-            {isBusy ? "저장 중…" : props.mode === "create" ? "추가" : "저장"}
-          </button>
-        </div>
+            <p
+              id={`${formId}-delete-title`}
+              className="text-[14px] font-medium wrap-anywhere text-fg"
+            >
+              ‘{ruleName(props.rule)}’ 정기 규칙을 삭제할까요?
+            </p>
+            <p
+              id={`${formId}-delete-description`}
+              className="mt-1 text-[13px] leading-5 break-keep text-fg-secondary"
+            >
+              매월 자동 반영이 없어지고 지난 달의 예정 내역도 함께 사라져요.
+              따로 수정해 저장한 달은 일반 내역으로 남아요.
+            </p>
+            <div className="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                ref={cancelRef}
+                onClick={cancelDelete}
+                disabled={isBusy}
+                className={`${secondaryButtonClassName} h-11 flex-1 lg:h-10 lg:flex-none`}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={handleRemove}
+                disabled={isBusy}
+                className={`${dangerButtonClassName} h-11 min-w-[8rem] flex-1 whitespace-nowrap lg:h-10 lg:flex-none`}
+              >
+                {removeMutation.isPending ? "삭제 중…" : "정기 규칙 삭제"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            {props.mode === "edit" && (
+              <button
+                type="button"
+                ref={triggerRef}
+                onClick={() => setConfirmingDelete(true)}
+                disabled={isBusy}
+                className={dangerTextButtonClassName}
+              >
+                정기 규칙 삭제
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={props.onDone}
+              disabled={isBusy}
+              className={`${secondaryButtonClassName} ml-auto h-11 flex-1 lg:h-10 lg:flex-none`}
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              disabled={isBusy}
+              className={`${primaryButtonClassName} h-11 min-w-[5.5rem] flex-1 lg:h-10 lg:flex-none`}
+            >
+              {isBusy ? "저장 중…" : props.mode === "create" ? "추가" : "저장"}
+            </button>
+          </div>
+        )}
       </div>
     </form>
   );
