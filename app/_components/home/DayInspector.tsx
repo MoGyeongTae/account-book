@@ -5,9 +5,7 @@ import {
   type RecurringFilters,
 } from "../../_features/recurring/filters";
 import {
-  formatInstallmentRange,
-  getInstallment,
-  getOccurrence,
+  getTransactionLabel,
   type Transaction,
 } from "../../_features/transactions/types";
 import {
@@ -23,19 +21,6 @@ import { formatDayTitle } from "../../_lib/date";
 import { formatWon } from "../../_lib/format";
 import { useTransactionDrawer } from "../../_stores";
 import { LoadingLabel, Skeleton } from "../ui/Skeleton";
-
-/**
- * 정기·할부 내역이면 조용한 보조 라벨. 아직 오지 않은 예정 항목은 '예정'.
- * 할부는 '할부 2/6', 선결제는 '할부 1/3 · 선결제', 여러 회차를 합친 선결제는 '할부 1~2/3 · 선결제'.
- */
-function recurringLabel(transaction: Transaction) {
-  const installment = getInstallment(transaction);
-  if (installment)
-    return `할부 ${formatInstallmentRange(installment)}${installment.isPrepaid ? " · 선결제" : ""}`;
-  if (transaction.isUpcoming) return "예정";
-  if (getOccurrence(transaction)) return "정기";
-  return null;
-}
 
 export default function DayInspector({
   date,
@@ -113,7 +98,7 @@ export default function DayInspector({
           <ul className="border-t border-line-subtle">
             {dayTransactions.map((transaction) => {
               const isIncome = transaction.type === "income";
-              const label = recurringLabel(transaction);
+              const label = getTransactionLabel(transaction);
               const isDimmed = isExcludedByFilters(transaction, filters);
               const amountClassName = isIncome
                 ? "text-income"

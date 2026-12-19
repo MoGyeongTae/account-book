@@ -32,15 +32,16 @@ function MonthNavigation() {
   );
 }
 
-/** 캘린더(/) · 통계(/stats) 탭. 1px 톤의 평평한 탭이고 390px에서도 한 줄이다. */
+/** 캘린더(/) · 내역(/history) · 통계(/stats) 탭. 1px 톤의 평평한 탭이고 390px에서도 한 줄이다. */
 const TABS = [
   { href: "/", label: "캘린더" },
+  { href: "/history", label: "내역" },
   { href: "/stats", label: "통계" },
 ] as const;
 
 function NavTabs({ pathname }: { pathname: string }) {
   return (
-    <nav aria-label="화면" className="flex items-center gap-0.5">
+    <nav aria-label="화면" className="flex items-center lg:gap-0.5">
       {TABS.map((tab) => {
         const isActive = pathname === tab.href;
         return (
@@ -48,7 +49,7 @@ function NavTabs({ pathname }: { pathname: string }) {
             key={tab.href}
             href={tab.href}
             aria-current={isActive ? "page" : undefined}
-            className={`inline-flex h-8 items-center rounded-md px-2.5 text-[14px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg ${
+            className={`inline-flex h-8 items-center rounded-md px-2 text-[14px] lg:px-2.5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg ${
               isActive
                 ? "bg-surface font-semibold text-fg ring-1 ring-line ring-inset"
                 : "font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
@@ -80,7 +81,7 @@ function AddTransactionButton() {
 }
 
 const textButtonClassName =
-  "inline-flex h-10 shrink-0 items-center rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:opacity-50 lg:h-8";
+  "inline-flex h-10 shrink-0 items-center rounded-md px-2 text-[13px] lg:px-2.5 font-medium whitespace-nowrap text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:opacity-50 lg:h-8";
 
 function LoginLink() {
   return (
@@ -156,6 +157,9 @@ export default function Header() {
   // trailingSlash 정적 export에서는 `/stats/`로 들어오므로 정규화해서 비교한다.
   const pathname = normalizePathname(usePathname());
   const isHome = pathname === "/";
+  const isHistory = pathname === "/history";
+  // 정기 · 할부와 내역 추가 시트를 띄우는 화면
+  const hasDrawers = isHome || isHistory;
   const isLogin = pathname === "/login";
   // 달 이동은 '오늘'에 따라 바뀌므로 정적 HTML(빌드 시점)에는 그리지 않고 마운트 뒤에 그린다.
   const isClient = useIsClient();
@@ -163,11 +167,12 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-canvas">
       {/* border-b 포함 3.5rem. 데스크톱 홈 높이 계산(100dvh - 3.5rem)과 맞춘다. */}
-      <div className="flex h-[calc(3.5rem-1px)] items-center justify-between gap-4 px-4 md:px-5">
-        <div className="flex shrink-0 items-center gap-3 md:gap-5 lg:gap-6">
+      <div className="flex h-[calc(3.5rem-1px)] items-center justify-between gap-2 px-4 md:px-5 lg:gap-4">
+        <div className="flex shrink-0 items-center gap-2 md:gap-2.5 lg:gap-6">
+          {/* 390px 미만에서는 탭 3개와 계정 버튼이 한 줄에 들어가도록 로고를 뺀다(홈은 캘린더 탭). */}
           <Link
             href="/"
-            className="text-[17px] font-bold tracking-tight text-fg"
+            className={`text-[17px] font-bold tracking-tight text-fg ${isLogin ? "" : "max-[24.3rem]:hidden"}`}
           >
             가계부
           </Link>
@@ -178,15 +183,15 @@ export default function Header() {
             </div>
           )}
         </div>
-        <div className="-mr-1.5 flex min-w-0 items-center gap-1 md:mr-0 md:gap-2">
-          {isHome && <RecurringButton />}
+        <div className="-mr-1.5 flex min-w-0 items-center gap-0.5 md:mr-0 md:gap-1 lg:gap-2">
+          {hasDrawers && <RecurringButton />}
           {isApiEnabled ? (
             <AccountArea isLogin={isLogin} />
           ) : (
             !isLogin && <LoginLink />
           )}
           <ThemeToggle />
-          {isHome && (
+          {hasDrawers && (
             <div className="hidden md:block">
               <AddTransactionButton />
             </div>
@@ -194,10 +199,18 @@ export default function Header() {
         </div>
       </div>
 
-      {/* 모바일 2줄: 월 이동 · 오늘 · + 내역 추가 */}
-      {isHome && (
+      {/* 모바일 2줄: 홈은 월 이동 · 오늘, 내역은 화면 이름 | + 내역 추가 */}
+      {hasDrawers && (
         <div className="flex h-13 items-center justify-between gap-2 px-2 pr-4 md:hidden">
-          {isClient ? <MonthNavigation /> : <span />}
+          {isHistory ? (
+            <span aria-hidden="true" className="px-2 text-[15px] font-semibold">
+              거래 내역
+            </span>
+          ) : isClient ? (
+            <MonthNavigation />
+          ) : (
+            <span />
+          )}
           <AddTransactionButton />
         </div>
       )}

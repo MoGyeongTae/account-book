@@ -5,6 +5,7 @@ import {
   selectExpenseByCategory,
   selectMonthSummary,
 } from "./selectors";
+import type { SearchPage } from "./search";
 import type { Transaction, TransactionInput, TransactionType } from "./types";
 
 /*
@@ -50,6 +51,12 @@ export type ServerTransaction = {
   installmentEndIndex?: number | null;
   installmentTotalMonths?: number | null;
   isPrepaid?: boolean;
+};
+
+/** GET /transactions/search 응답 */
+export type ServerSearchResult = Omit<SearchPage, "items"> & {
+  items: ServerTransaction[];
+  limit: number;
 };
 
 export type ServerMonthlySummary = {

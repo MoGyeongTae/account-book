@@ -21,31 +21,38 @@ function Chip({ tone, children }: { tone: ChipTone; children: string }) {
 
 type Detail = { chip?: { tone: ChipTone; text: string }; text: string };
 
-function Kpi({
+/** 1px 카드 한 칸. 통계와 내역 화면이 같이 쓴다. */
+export function Kpi({
   label,
   value,
   valueClassName = "text-fg",
+  compact = false,
   detail,
 }: {
   label: string;
   /** undefined면 불러오는 중 */
   value: string | undefined;
   valueClassName?: string;
+  /** 모바일 2열처럼 칸이 좁을 때 md 미만에서 숫자와 여백을 줄인다. */
+  compact?: boolean;
   detail: Detail | undefined;
 }) {
   return (
-    <div className={`${panelClassName} flex min-w-0 flex-col gap-1.5 p-4`}>
+    <div
+      className={`${panelClassName} flex min-w-0 flex-col gap-1.5 ${compact ? "p-3 md:p-4" : "p-4"}`}
+    >
       <dt className="text-[13px] text-fg-secondary">{label}</dt>
       {value === undefined || detail === undefined ? (
         <dd className="flex flex-col gap-2 py-0.5">
-          <Skeleton className="h-7 w-32" />
-          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-7 w-32 max-w-full" />
+          <Skeleton className="h-4 w-40 max-w-full" />
           <LoadingLabel />
         </dd>
       ) : (
         <>
           <dd
-            className={`truncate text-[22px] leading-8 font-semibold tracking-tight whitespace-nowrap tabular-nums ${valueClassName}`}
+            title={value}
+            className={`truncate ${compact ? "text-[18px] md:text-[22px]" : "text-[22px]"} leading-8 font-semibold tracking-tight whitespace-nowrap tabular-nums ${valueClassName}`}
           >
             {value}
           </dd>

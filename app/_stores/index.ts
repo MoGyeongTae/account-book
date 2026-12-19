@@ -13,4 +13,8 @@ export {
   useStatsStore,
   useStatsView,
 } from "./useStatsView";
+export {
+  DEFAULT_HISTORY_FILTERS,
+  useHistoryFilters,
+} from "./useHistoryFilters";
 export { useCategoryManager } from "./useCategoryManager";

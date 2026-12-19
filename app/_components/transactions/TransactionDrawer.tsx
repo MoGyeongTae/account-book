@@ -14,10 +14,15 @@ import { useDialogFocus } from "../ui/useDialogFocus";
 import TransactionForm from "./TransactionForm";
 
 /**
- * 내역 추가/수정/삭제 시트. 홈에서 한 번만 마운트한다.
+ * 내역 추가/수정/삭제 시트. 화면(홈, 내역)마다 한 번만 마운트한다.
  * 모바일·태블릿(lg 미만)은 하단 바텀 시트, 데스크톱은 우측 드로어.
  */
-export default function TransactionDrawer() {
+export default function TransactionDrawer({
+  followSavedDate = true,
+}: {
+  /** 저장한 날짜로 홈 캘린더의 선택을 옮길지. 내역 화면은 캘린더가 없어 옮기지 않는다. */
+  followSavedDate?: boolean;
+}) {
   const isOpen = useTransactionDrawer((state) => state.isOpen);
   const session = useTransactionDrawer((state) => state.session);
   const target = useTransactionDrawer((state) => state.target);
@@ -34,7 +39,7 @@ export default function TransactionDrawer() {
 
   const handleDone = (savedDate?: string) => {
     // 저장한 날짜로 선택을 옮겨, 다른 날짜로 추가/이동한 내역(고정 내역은 첫 발생일)도 바로 보이게 한다.
-    if (savedDate) setSelectedDate(savedDate);
+    if (savedDate && followSavedDate) setSelectedDate(savedDate);
     close();
   };
 
