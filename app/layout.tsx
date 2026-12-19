@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Header from "./_components/layouts/Header";
 import QueryProvider from "./_components/QueryProvider";
 import { themeScript } from "./_components/theme/themeScript";
+import ToastViewport from "./_components/ui/ToastViewport";
 import "./globals.css";
 
 const title = "가계부";
@@ -77,6 +78,7 @@ export default function RootLayout({
           <Header />
           {children}
         </QueryProvider>
+        <ToastViewport />
       </body>
     </html>
   );

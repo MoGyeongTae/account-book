@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useToast } from "../../_stores/useToast";
 import { budgetKeys } from "../budgets/queries";
 import { transactionKeys } from "../transactions/queries";
 import {
@@ -53,26 +54,40 @@ function useInvalidateRecurring() {
 
 export function useCreateRecurringRule() {
   const invalidate = useInvalidateRecurring();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: (input: RecurringRuleInput) => createRecurringRule(input),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("고정 내역을 등록했습니다");
+      return invalidate();
+    },
   });
 }
 
 export function useUpdateRecurringRule() {
   const invalidate = useInvalidateRecurring();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: RecurringRulePatch }) =>
       updateRecurringRule(id, patch),
-    onSuccess: invalidate,
+    onSuccess: (_rule, { patch }) => {
+      // 목록의 활성/비활성 토글도 이 mutation을 쓴다. isActive만 바꿀 때는 알리지 않는다.
+      if (Object.keys(patch).some((key) => key !== "isActive"))
+        showToast("고정 내역을 수정했습니다");
+      return invalidate();
+    },
   });
 }
 
 export function useRemoveRecurringRule() {
   const invalidate = useInvalidateRecurring();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: (id: string) => removeRecurringRule(id),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("고정 내역을 삭제했습니다");
+      return invalidate();
+    },
   });
 }
 

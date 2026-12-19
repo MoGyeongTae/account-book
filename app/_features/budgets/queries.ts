@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { useAccessToken } from "../auth/useAccessToken";
 import { isApiEnabled } from "../../_lib/apiClient";
+import { useToast } from "../../_stores/useToast";
 import { transactionKeys } from "../transactions/queries";
 import {
   fetchBudget,
@@ -79,6 +80,7 @@ export function useSaveBudget() {
  */
 export function useSaveBudgetChanges() {
   const queryClient = useQueryClient();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: async ({
       month,
@@ -93,6 +95,14 @@ export function useSaveBudgetChanges() {
     }) => {
       if (cycleStartDay !== undefined) await saveBudgetSettings(cycleStartDay);
       if (amount !== undefined) await saveBudget(month, amount);
+    },
+    onSuccess: (_data, { amount }) => {
+      // 금액과 시작일을 함께 바꿔도 토스트는 한 번만 띄운다.
+      showToast(
+        amount === undefined
+          ? "예산 기준일을 변경했습니다"
+          : "예산을 저장했습니다",
+      );
     },
     onSettled: (_data, _error, variables) => {
       // 시작일 저장 뒤 금액 저장만 실패해도 기간은 바뀌었으므로 실패해도 무효화한다.

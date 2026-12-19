@@ -18,3 +18,4 @@ export {
   useHistoryFilters,
 } from "./useHistoryFilters";
 export { useCategoryManager } from "./useCategoryManager";
+export { type ToastTone, useToast } from "./useToast";
