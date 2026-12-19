@@ -96,6 +96,7 @@ type OccurrenceTarget = { ruleId: string; month: string };
 /** 그 달만 실제 내역으로 저장. PUT /recurring/:id/occurrences/:month */
 export function useSaveOccurrence() {
   const invalidate = useInvalidateRecurring();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: ({
       ruleId,
@@ -103,16 +104,23 @@ export function useSaveOccurrence() {
       input,
     }: OccurrenceTarget & { input: OccurrenceInput }) =>
       saveOccurrence(ruleId, month, input),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("이번 달 내역을 수정했습니다");
+      return invalidate();
+    },
   });
 }
 
 /** 그 달 건너뛰기. DELETE /recurring/:id/occurrences/:month */
 export function useSkipOccurrence() {
   const invalidate = useInvalidateRecurring();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: ({ ruleId, month }: OccurrenceTarget) =>
       skipOccurrence(ruleId, month),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("이번 달 내역을 건너뛰었습니다");
+      return invalidate();
+    },
   });
 }

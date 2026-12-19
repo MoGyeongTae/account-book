@@ -26,7 +26,7 @@ export default function ToastViewport() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[80] mx-auto w-fit max-w-[calc(100vw-2rem)] md:inset-x-auto md:right-5 md:bottom-5 md:mx-0"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[80] mx-auto w-fit max-w-[calc(100vw-2rem)] md:bottom-5"
     >
       {toast && (
         <div

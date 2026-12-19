@@ -66,10 +66,16 @@ function useInvalidateBudgets() {
 /** 저장(amount) 또는 해제(null). PUT /budgets/:month */
 export function useSaveBudget() {
   const invalidate = useInvalidateBudgets();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: ({ month, amount }: { month: string; amount: number | null }) =>
       saveBudget(month, amount),
-    onSuccess: invalidate,
+    onSuccess: (_budget, { amount }) => {
+      showToast(
+        amount === null ? "예산을 해제했습니다" : "예산을 저장했습니다",
+      );
+      return invalidate();
+    },
   });
 }
 
@@ -120,8 +126,12 @@ export function useSaveBudgetChanges() {
 /** 이 달 기록을 지워 이전 달 예산을 따른다. DELETE /budgets/:month */
 export function useRemoveBudget() {
   const invalidate = useInvalidateBudgets();
+  const showToast = useToast((state) => state.showToast);
   return useMutation({
     mutationFn: (month: string) => removeBudget(month),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      showToast("이전 달 예산을 따르도록 변경했습니다");
+      return invalidate();
+    },
   });
 }
