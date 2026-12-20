@@ -65,7 +65,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
 /**
  * 로그인 화면. 이미 로그인했으면(토큰이 있고 /auth/me가 성공하면) 홈으로 보낸다.
- * 체험 중에 들어오면 체험을 끝낸다(헤더의 로그인, 주소 직접 입력, 뒤로 가기 모두).
+ * 체험 중에 들어오면 체험을 끝낸다(헤더의 체험 종료, 주소 직접 입력, 뒤로 가기 모두).
  * 토큰이 낡았으면 /auth/me → refresh 실패로 토큰이 지워지고 폼이 보인다.
  */
 export function RedirectIfAuthenticated({
