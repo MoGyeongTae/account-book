@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToday } from "../../_lib/useToday";
 import { useToast } from "../../_stores/useToast";
+import { useCanFetch } from "../auth/useCanFetch";
 import { budgetKeys } from "../budgets/queries";
 import { transactionKeys } from "../transactions/queries";
 import {
@@ -14,10 +15,11 @@ import type { InstallmentInput, PrepayInput } from "./types";
 
 export function useInstallments(enabled = true) {
   const today = useToday();
+  const canFetch = useCanFetch();
   return useQuery({
     queryKey: installmentKeys.list(today),
     queryFn: () => fetchInstallments(today),
-    enabled,
+    enabled: canFetch && enabled,
   });
 }
 

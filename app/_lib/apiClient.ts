@@ -1,8 +1,13 @@
+import { isDemoMode } from "../_features/auth/demoMode";
 import {
   clearAccessToken,
   getAccessToken,
   setAccessToken,
 } from "../_features/auth/session";
+import { API_BASE_URL, isApiEnabled } from "./apiBase";
+import { getSessionEpoch, holdIfStale } from "./sessionEpoch";
+
+export { isApiEnabled };
 
 /*
  * 공통 API 클라이언트. 모든 서버 호출은 apiRequest를 거친다.
@@ -16,13 +21,10 @@ import {
  *   두 번 나가면 모든 기기에서 로그아웃되기 때문이다.
  * - refresh가 401이면 세션 만료로 보고 토큰을 지운 뒤 등록된 핸들러(캐시 비우기, /login 이동)를 부른다.
  *   500 같은 일시적 실패는 서버가 쿠키를 남기므로 로그아웃시키지 않는다.
+ * - 체험 중에는 어떤 요청도 내보내지 않는다. 각 기능이 목업을 고르므로 여기까지 오지 않는 것이 정상이고,
+ *   빠뜨린 곳이 있어도 막는 마지막 안전장치다.
+ * - 기다리는 동안 세션이 바뀌면(체험 시작·종료, 로그인) 그 요청은 버린다(sessionEpoch.ts).
  */
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
-  /\/+$/,
-  "",
-);
-
-export const isApiEnabled = API_BASE_URL !== "";
 
 export class ApiError extends Error {
   constructor(
@@ -39,6 +41,7 @@ const NETWORK_ERROR_MESSAGE =
 const SESSION_EXPIRED_MESSAGE =
   "로그인이 만료되었습니다. 다시 로그인해 주세요.";
 const LOGIN_REQUIRED_MESSAGE = "로그인이 필요합니다.";
+const DEMO_BLOCKED_MESSAGE = "체험 중에는 서버에 연결하지 않습니다.";
 
 function defaultMessage(status: number) {
   if (status >= 500)
@@ -80,18 +83,27 @@ function expireSession() {
 
 type AuthResponseBody = { accessToken: string };
 
-let refreshPromise: Promise<string> | null = null;
-
-async function requestRefresh(): Promise<string> {
-  let response: Response;
+/** 서버로 나가는 유일한 통로. 이전 세션의 요청이면 응답이 와도 끝나지 않는다. */
+async function fetchApi(path: string, init: RequestInit): Promise<Response> {
+  if (isDemoMode()) throw new ApiError(DEMO_BLOCKED_MESSAGE, 0);
+  const epoch = getSessionEpoch();
   try {
-    response = await fetch(`${API_BASE_URL}/auth/refresh`, {
-      method: "POST",
-      credentials: "include",
-    });
+    return await fetch(`${API_BASE_URL}${path}`, init);
   } catch {
     throw new ApiError(NETWORK_ERROR_MESSAGE, 0);
+  } finally {
+    await holdIfStale(epoch);
   }
+}
+
+let pendingRefresh: { epoch: number; promise: Promise<string> } | null = null;
+
+async function requestRefresh(): Promise<string> {
+  const epoch = getSessionEpoch();
+  const response = await fetchApi("/auth/refresh", {
+    method: "POST",
+    credentials: "include",
+  });
 
   if (response.status === 401) {
     expireSession();
@@ -102,16 +114,24 @@ async function requestRefresh(): Promise<string> {
   }
 
   const { accessToken } = (await response.json()) as AuthResponseBody;
+  await holdIfStale(epoch);
   setAccessToken(accessToken);
   return accessToken;
 }
 
-/** 새 access 토큰을 받는다. 진행 중인 refresh가 있으면 그 Promise를 함께 기다린다. */
+/**
+ * 새 access 토큰을 받는다. 진행 중인 refresh가 있으면 그 Promise를 함께 기다린다.
+ * 이전 세션의 refresh는 끝나지 않으므로 기다리지 않고 새로 보낸다.
+ */
 function refreshAccessToken(): Promise<string> {
-  refreshPromise ??= requestRefresh().finally(() => {
-    refreshPromise = null;
-  });
-  return refreshPromise;
+  const epoch = getSessionEpoch();
+  if (pendingRefresh?.epoch !== epoch) {
+    const promise = requestRefresh().finally(() => {
+      pendingRefresh = null;
+    });
+    pendingRefresh = { epoch, promise };
+  }
+  return pendingRefresh.promise;
 }
 
 type ApiRequestOptions = {
@@ -125,26 +145,17 @@ type ApiRequestOptions = {
   fallbackMessage?: string;
 };
 
-async function send(
-  path: string,
-  options: ApiRequestOptions,
-  token: string | null,
-) {
+function send(path: string, options: ApiRequestOptions, token: string | null) {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  try {
-    return await fetch(`${API_BASE_URL}${path}`, {
-      method: options.method ?? "GET",
-      headers,
-      credentials: options.credentials,
-      body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
-  } catch {
-    throw new ApiError(NETWORK_ERROR_MESSAGE, 0);
-  }
+  return fetchApi(path, {
+    method: options.method ?? "GET",
+    headers,
+    credentials: options.credentials,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
 }
 
 export async function apiRequest<T>(
@@ -154,7 +165,22 @@ export async function apiRequest<T>(
   if (!isApiEnabled) {
     throw new ApiError("API 서버 주소가 설정되지 않았습니다.", 0);
   }
+  // 토큰을 보기 전에 막는다. 체험 중에는 토큰이 없어도 세션 만료로 처리하면 안 된다.
+  if (isDemoMode()) throw new ApiError(DEMO_BLOCKED_MESSAGE, 0);
 
+  const epoch = getSessionEpoch();
+  try {
+    return await requestJson<T>(path, options);
+  } finally {
+    // 본문을 읽는 사이에 세션이 바뀐 경우까지 버린다.
+    await holdIfStale(epoch);
+  }
+}
+
+async function requestJson<T>(
+  path: string,
+  options: ApiRequestOptions,
+): Promise<T> {
   let response: Response;
   if (options.auth) {
     const token = getAccessToken();

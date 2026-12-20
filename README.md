@@ -37,6 +37,16 @@ npm run dev                  # http://localhost:3000
 - `NEXT_PUBLIC_` 값은 빌드 때 번들에 들어가므로 바꾸면 dev 서버를 다시 시작하세요.
 - access 토큰은 `localStorage`, refresh 토큰은 httpOnly 쿠키입니다. 공통 클라이언트(`app/_lib/apiClient.ts`)가 401이면 refresh 후 한 번 재시도합니다.
 
+## 체험 모드 (로그인 없이 둘러보기)
+
+실연동 빌드에서 가입하지 않고 목업 데이터로 써 보는 모드입니다. 목업 빌드에는 나타나지 않습니다.
+
+- 들어가기: `/login`의 **회원가입 없이 둘러보기**, 또는 로그인하지 않은 채 `/?demo=1` · `/history/?demo=1` · `/stats/?demo=1`(들어온 뒤 주소에서 `demo`만 지웁니다). 이미 로그인했으면 로그인을 유지하고 쿼리만 지웁니다.
+- 끝내기: 헤더의 **체험 종료**(`/login`이 열리면 체험이 끝납니다), 또는 탭 닫기. 새로고침하면 체험은 이어지고 데이터는 초기 샘플로 돌아갑니다.
+- 상태는 탭마다 따로입니다(`sessionStorage`의 `account-book:demo-mode`, `app/_features/auth/demoMode.ts`). 체험 중에는 다른 탭에서 로그인해 토큰이 생겨도 목업만 씁니다.
+- 체험 시작·종료와 실제 로그인은 모두 `app/_features/auth/sessionSwitch.ts`를 거칩니다. 캐시, 목업 저장소, 화면 상태(드로어·검색 조건)를 한꺼번에 비우고, 그 전에 나간 요청은 늦게 끝나도 버립니다(`app/_lib/sessionEpoch.ts`).
+- 새 기능을 추가할 때: `api.ts`는 호출할 때마다 `shouldUseMock()`으로 저장소를 고르고, query의 `enabled`에는 `useCanFetch()`를 쓰고, 목업 저장소의 초기화 함수를 `resetAllMockStores()`에 넣습니다. 빠뜨려도 `apiClient.ts`가 체험 중 요청을 막습니다.
+
 ## 통계 화면 (/stats)
 
 헤더의 **캘린더 · 내역 · 통계** 탭으로 오갑니다. 실연동 모드에서는 `GET /api/summary/trend?month=YYYY-MM&months=6`(각 달은 같은 필터의 `/api/summary/monthly`와 같은 숫자)을, 목업 모드에서는 달마다 홈과 같은 목업 요약·예산을 모아 같은 모양을 만듭니다(`app/_features/stats/api.ts`). 그래서 목업에서도 통계 숫자가 홈 숫자와 같습니다.

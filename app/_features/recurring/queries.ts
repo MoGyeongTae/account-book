@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useToast } from "../../_stores/useToast";
+import { useCanFetch } from "../auth/useCanFetch";
 import { budgetKeys } from "../budgets/queries";
 import { transactionKeys } from "../transactions/queries";
 import {
@@ -34,7 +35,8 @@ function recurringRulesQuery() {
 }
 
 export function useRecurringRules(enabled = true) {
-  return useQuery({ ...recurringRulesQuery(), enabled });
+  const canFetch = useCanFetch();
+  return useQuery({ ...recurringRulesQuery(), enabled: canFetch && enabled });
 }
 
 /**

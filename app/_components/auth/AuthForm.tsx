@@ -1,15 +1,19 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 import { useAuthMutation } from "../../_features/auth/queries";
+import { startDemo } from "../../_features/auth/sessionSwitch";
 import type { AuthMode } from "../../_features/auth/types";
+import { isApiEnabled } from "../../_lib/apiClient";
 import SegmentedControl from "../ui/SegmentedControl";
 import {
   fieldErrorClassName,
   fieldLabelClassName,
   inputClassName,
   primaryButtonClassName,
+  secondaryButtonClassName,
 } from "../ui/styles";
 
 const MODE_OPTIONS = [
@@ -61,6 +65,7 @@ function validate(mode: AuthMode, values: Record<Field, string>): FieldErrors {
 
 export default function AuthForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const formId = useId();
   const [mode, setMode] = useState<AuthMode>("login");
   const [values, setValues] = useState<Record<Field, string>>({
@@ -108,6 +113,11 @@ export default function AuthForm() {
       },
       { onSuccess: () => router.replace("/") },
     );
+  };
+
+  const handleDemo = () => {
+    startDemo(queryClient);
+    router.replace("/");
   };
 
   const renderField = (
@@ -219,6 +229,20 @@ export default function AuthForm() {
           {mode === "login" ? "회원가입" : "로그인"}
         </button>
       </p>
+
+      {isApiEnabled && (
+        <div className="mt-6 border-t border-line pt-6">
+          <button
+            type="button"
+            onClick={handleDemo}
+            // 로그인 응답을 기다리는 중에 체험을 시작하면 그 로그인이 버려진다.
+            disabled={mutation.isPending}
+            className={`${secondaryButtonClassName} h-11 w-full`}
+          >
+            회원가입 없이 둘러보기
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,12 @@
-import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { apiRequest } from "../../_lib/apiClient";
+import { shouldUseMock } from "../auth/demoMode";
 import { wait } from "../transactions/mockStore";
-import { mockBudgetRecords } from "./mockData";
-import { getMockCycleStartDay, setMockCycleStartDay } from "./mockSettings";
+import {
+  getMockBudgets,
+  getMockCycleStartDay,
+  setMockBudgets,
+  setMockCycleStartDay,
+} from "./mockStore";
 import { isValidCycleStartDay, resolveBudgetPeriod } from "./period";
 import {
   type Budget,
@@ -12,7 +17,7 @@ import {
 
 /*
  * 월 예산 저장소.
- * NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없으면 메모리 목업을 쓴다.
+ * NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없거나 체험 중이면 메모리 목업을 쓴다.
  *
  *   fetchBudget   GET    /budgets?month=YYYY-MM
  *   saveBudget    PUT    /budgets/:month   { amount: number | null }
@@ -23,14 +28,13 @@ import {
 
 // ── 목업 저장소 ──
 // 서버와 같은 이월 규칙: 요청한 달 이하에서 가장 최근 기록을 쓴다.
-let records = new Map<string, number | null>(Object.entries(mockBudgetRecords));
-
 function resolveMockBudget(month: string): Budget {
   const cycleStartDay = getMockCycleStartDay();
   const cycle = {
     cycleStartDay,
     period: resolveBudgetPeriod(month, cycleStartDay),
   };
+  const records = getMockBudgets();
   let source: string | null = null;
   for (const key of records.keys()) {
     if (key <= month && (source === null || key > source)) source = key;
@@ -68,14 +72,14 @@ const mockRepository = {
   async saveBudget(month: string, amount: number | null) {
     await wait();
     assertAmount(amount);
-    records = new Map(records).set(month, amount);
+    setMockBudgets(new Map(getMockBudgets()).set(month, amount));
     return resolveMockBudget(month);
   },
   async removeBudget(month: string) {
     await wait();
-    const next = new Map(records);
+    const next = new Map(getMockBudgets());
     next.delete(month);
-    records = next;
+    setMockBudgets(next);
   },
   async fetchBudgetSettings(): Promise<BudgetSettings> {
     return { cycleStartDay: getMockCycleStartDay() };
@@ -122,10 +126,13 @@ const apiRepository = {
   },
 };
 
-const repository = isApiEnabled ? apiRepository : mockRepository;
+/** 체험 모드는 실행 중에 바뀌므로 부를 때마다 고른다. */
+function getRepository() {
+  return shouldUseMock() ? mockRepository : apiRepository;
+}
 
 export function fetchBudget(month: string): Promise<Budget> {
-  return repository.fetchBudget(month);
+  return getRepository().fetchBudget(month);
 }
 
 /** amount가 null이면 그 달부터 예산을 해제한다. */
@@ -133,19 +140,19 @@ export function saveBudget(
   month: string,
   amount: number | null,
 ): Promise<Budget> {
-  return repository.saveBudget(month, amount);
+  return getRepository().saveBudget(month, amount);
 }
 
 export function removeBudget(month: string): Promise<void> {
-  return repository.removeBudget(month);
+  return getRepository().removeBudget(month);
 }
 
 export function fetchBudgetSettings(): Promise<BudgetSettings> {
-  return repository.fetchBudgetSettings();
+  return getRepository().fetchBudgetSettings();
 }
 
 export function saveBudgetSettings(
   cycleStartDay: number,
 ): Promise<BudgetSettings> {
-  return repository.saveBudgetSettings(cycleStartDay);
+  return getRepository().saveBudgetSettings(cycleStartDay);
 }

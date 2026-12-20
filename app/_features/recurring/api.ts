@@ -1,4 +1,5 @@
-import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { apiRequest } from "../../_lib/apiClient";
+import { shouldUseMock } from "../auth/demoMode";
 import { assertMockCategory, resolveCategory } from "../categories/mockStore";
 import { getToday, toMonthKey } from "../../_lib/date";
 import {
@@ -33,7 +34,7 @@ import {
 
 /*
  * 반복 규칙(정기 내역) 저장소.
- * NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없으면 메모리 목업을 쓴다.
+ * NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없거나 체험 중이면 메모리 목업을 쓴다.
  *
  *   fetchRecurringRules  GET    /recurring  → { rules, monthlyIncomeTotal, monthlyExpenseTotal }
  *   createRecurringRule  POST   /recurring
@@ -247,27 +248,30 @@ const apiRepository = {
   },
 };
 
-const repository = isApiEnabled ? apiRepository : mockRepository;
+/** 체험 모드는 실행 중에 바뀌므로 부를 때마다 고른다. */
+function getRepository() {
+  return shouldUseMock() ? mockRepository : apiRepository;
+}
 
 export function fetchRecurringRules(): Promise<RecurringRuleList> {
-  return repository.fetchRecurringRules();
+  return getRepository().fetchRecurringRules();
 }
 
 export function createRecurringRule(
   input: RecurringRuleInput,
 ): Promise<RecurringRule> {
-  return repository.createRecurringRule(input);
+  return getRepository().createRecurringRule(input);
 }
 
 export function updateRecurringRule(
   id: string,
   patch: RecurringRulePatch,
 ): Promise<RecurringRule> {
-  return repository.updateRecurringRule(id, patch);
+  return getRepository().updateRecurringRule(id, patch);
 }
 
 export function removeRecurringRule(id: string): Promise<void> {
-  return repository.removeRecurringRule(id);
+  return getRepository().removeRecurringRule(id);
 }
 
 export function saveOccurrence(
@@ -275,11 +279,11 @@ export function saveOccurrence(
   month: string,
   input: OccurrenceInput,
 ): Promise<Transaction> {
-  return repository.saveOccurrence(ruleId, month, input);
+  return getRepository().saveOccurrence(ruleId, month, input);
 }
 
 export function skipOccurrence(ruleId: string, month: string): Promise<void> {
-  return repository.skipOccurrence(ruleId, month);
+  return getRepository().skipOccurrence(ruleId, month);
 }
 
 /** 새 규칙의 기본 시작 월 (서울 기준 이번 달) */

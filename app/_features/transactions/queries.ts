@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useToast } from "../../_stores/useToast";
+import { useCanFetch } from "../auth/useCanFetch";
 import {
   createTransaction,
   fetchMonthSummary,
@@ -66,9 +67,10 @@ export function useRangeTransactions(
   range: { from: string; to: string },
   enabled = true,
 ) {
+  const canFetch = useCanFetch();
   return useQuery({
     ...rangeTransactionsQuery(range.from, range.to),
-    enabled,
+    enabled: canFetch && enabled,
     placeholderData: keepPreviousData,
   });
 }
@@ -78,6 +80,7 @@ export function useRangeTransactions(
  * 이전 결과를 새 정렬의 모양(날짜 그룹/단일 리스트)으로 그리지 않도록 페이지에 조건을 함께 담는다.
  */
 export function useSearchTransactions(params: SearchParams, enabled: boolean) {
+  const canFetch = useCanFetch();
   return useInfiniteQuery({
     queryKey: transactionKeys.search(params),
     queryFn: async ({ pageParam }) => ({
@@ -86,7 +89,7 @@ export function useSearchTransactions(params: SearchParams, enabled: boolean) {
     }),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
-    enabled,
+    enabled: canFetch && enabled,
     placeholderData: keepPreviousData,
   });
 }
@@ -96,9 +99,10 @@ export function useMonthSummary(
   filters: RecurringFilters,
   enabled = true,
 ) {
+  const canFetch = useCanFetch();
   return useQuery({
     ...monthSummaryQuery(month, filters),
-    enabled,
+    enabled: canFetch && enabled,
     placeholderData: keepPreviousData,
   });
 }

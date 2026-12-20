@@ -1,6 +1,7 @@
-import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { apiRequest } from "../../_lib/apiClient";
+import { shouldUseMock } from "../auth/demoMode";
 import { getToday } from "../../_lib/date";
-import { getMockCycleStartDay } from "../budgets/mockSettings";
+import { getMockCycleStartDay } from "../budgets/mockStore";
 import { resolveBudgetPeriod } from "../budgets/period";
 import {
   assertMockCategory,
@@ -48,7 +49,7 @@ import type { Transaction, TransactionInput } from "./types";
 
 /*
  * 거래 내역 저장소.
- * NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없으면 메모리 목업을 쓴다.
+ * NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없거나 체험 중이면 메모리 목업을 쓴다.
  * 호출부(queries.ts)는 어느 쪽인지 모른다.
  *
  *   fetchTransactionsInRange GET   /transactions?from=YYYY-MM-DD&to=YYYY-MM-DD (양 끝 포함)
@@ -261,13 +262,16 @@ const apiRepository = {
   },
 };
 
-const repository = isApiEnabled ? apiRepository : mockRepository;
+/** 체험 모드는 실행 중에 바뀌므로 부를 때마다 고른다. */
+function getRepository() {
+  return shouldUseMock() ? mockRepository : apiRepository;
+}
 
 export function fetchTransactionsInRange(
   from: string,
   to: string,
 ): Promise<Transaction[]> {
-  return repository.fetchTransactionsInRange(from, to);
+  return getRepository().fetchTransactionsInRange(from, to);
 }
 
 /** 조건에 맞는 거래 한 페이지(1부터)와 전체 기준 건수·합계 */
@@ -275,7 +279,7 @@ export function searchTransactions(
   params: SearchParams,
   page: number,
 ): Promise<SearchPage> {
-  return repository.searchTransactions(params, page);
+  return getRepository().searchTransactions(params, page);
 }
 
 /** filters가 false인 유형의 반복 항목(날짜 무관)을 합계에서 뺀 요약 */
@@ -283,22 +287,22 @@ export function fetchMonthSummary(
   month: string,
   filters: RecurringFilters,
 ): Promise<MonthSummaryModel> {
-  return repository.fetchMonthSummary(month, filters);
+  return getRepository().fetchMonthSummary(month, filters);
 }
 
 export function createTransaction(
   input: TransactionInput,
 ): Promise<Transaction> {
-  return repository.createTransaction(input);
+  return getRepository().createTransaction(input);
 }
 
 export function updateTransaction(
   id: string,
   input: TransactionInput,
 ): Promise<Transaction> {
-  return repository.updateTransaction(id, input);
+  return getRepository().updateTransaction(id, input);
 }
 
 export function removeTransaction(id: string): Promise<void> {
-  return repository.removeTransaction(id);
+  return getRepository().removeTransaction(id);
 }

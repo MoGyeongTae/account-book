@@ -1,12 +1,14 @@
 import { type MockCategory, mockCategorySeed } from "./mockData";
 import type { CategoryRef } from "./types";
 
+const initialCategories = () => mockCategorySeed.map((item) => ({ ...item }));
+
 /*
  * 목업 모드의 카테고리 저장소. 모듈 메모리에만 있어서 새로고침하면 기본 10개로 돌아간다.
  * 거래·반복·할부 목업은 categoryId만 믿고, 응답을 만들 때 resolveCategory로 현재 이름·색을 채운다.
  * 그래서 카테고리 이름·색을 바꾸면 서버처럼 이후 응답에 바로 반영된다.
  */
-let categories: MockCategory[] = [...mockCategorySeed];
+let categories: MockCategory[] = initialCategories();
 
 export function getMockCategories(): readonly MockCategory[] {
   return categories;
@@ -14,6 +16,10 @@ export function getMockCategories(): readonly MockCategory[] {
 
 export function setMockCategories(next: MockCategory[]) {
   categories = next;
+}
+
+export function resetMockCategories() {
+  categories = initialCategories();
 }
 
 /** 유형 안에서 sortOrder 오름차순, 같으면 만든 순서 */
