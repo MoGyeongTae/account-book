@@ -48,7 +48,7 @@ export function startDemo(queryClient: QueryClient) {
 /** 체험을 끝내고 알린다. */
 export function endDemo(queryClient: QueryClient) {
   switchSession(queryClient, exitDemoMode);
-  useToast.getState().showToast("체험을 종료했습니다", "info");
+  useToast.getState().showToast("체험을 종료했습니다.", "info");
 }
 
 /** 실제 로그인·회원가입 성공. 체험은 반드시 꺼진다. */
