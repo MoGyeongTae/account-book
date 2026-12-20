@@ -1,4 +1,5 @@
-import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { apiRequest } from "../../_lib/apiClient";
+import { shouldUseMock } from "../auth/demoMode";
 import { addMonths, getToday, toMonthKey } from "../../_lib/date";
 import { formatNumber } from "../../_lib/format";
 import {
@@ -26,7 +27,7 @@ import {
 } from "./types";
 
 /*
- * 무이자 할부 저장소. NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없으면 메모리 목업을 쓴다.
+ * 무이자 할부 저장소. NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없거나 체험 중이면 메모리 목업을 쓴다.
  *
  *   fetchInstallments   GET    /installments?today=YYYY-MM-DD → InstallmentList
  *   createInstallment   POST   /installments                  → InstallmentPlan
@@ -317,17 +318,20 @@ const apiRepository = {
   },
 };
 
-const repository = isApiEnabled ? apiRepository : mockRepository;
+/** 체험 모드는 실행 중에 바뀌므로 부를 때마다 고른다. */
+function getRepository() {
+  return shouldUseMock() ? mockRepository : apiRepository;
+}
 
 /** today(서울 기준 YYYY-MM-DD) 기준으로 낸 회차·남은 회차를 가른 목록 */
 export function fetchInstallments(today: string): Promise<InstallmentList> {
-  return repository.fetchInstallments(today);
+  return getRepository().fetchInstallments(today);
 }
 
 export function createInstallment(
   input: InstallmentInput,
 ): Promise<InstallmentPlan> {
-  return repository.createInstallment(input);
+  return getRepository().createInstallment(input);
 }
 
 /** 남은 회차 앞에서부터 count개를 date에 한 번에 낸다. 선결제 뒤 계획 요약을 돌려준다. */
@@ -336,9 +340,9 @@ export function prepayInstallment(
   input: PrepayInput,
   today: string,
 ): Promise<InstallmentPlan> {
-  return repository.prepayInstallment(id, input, today);
+  return getRepository().prepayInstallment(id, input, today);
 }
 
 export function removeInstallment(id: string): Promise<void> {
-  return repository.removeInstallment(id);
+  return getRepository().removeInstallment(id);
 }

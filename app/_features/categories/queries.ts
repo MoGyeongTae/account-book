@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useToast } from "../../_stores/useToast";
+import { useCanFetch } from "../auth/useCanFetch";
 import { installmentKeys } from "../installments/keys";
 import { recurringKeys } from "../recurring/queries";
 import { transactionKeys } from "../transactions/queries";
@@ -32,7 +33,7 @@ export function categoriesQuery() {
 
 /** 내 카테고리 목록(유형마다 sortOrder 오름차순) */
 export function useCategories() {
-  return useQuery(categoriesQuery());
+  return useQuery({ ...categoriesQuery(), enabled: useCanFetch() });
 }
 
 /** 한 유형의 카테고리(순서대로). 불러오는 중이면 undefined */

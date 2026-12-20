@@ -5,9 +5,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useAccessToken } from "../auth/useAccessToken";
-import { isApiEnabled } from "../../_lib/apiClient";
 import { useToast } from "../../_stores/useToast";
+import { useCanFetch } from "../auth/useCanFetch";
 import { transactionKeys } from "../transactions/queries";
 import {
   fetchBudget,
@@ -42,19 +41,19 @@ export function budgetSettingsQuery() {
 export function useMonthBudget(month: string) {
   return useQuery({
     ...monthBudgetQuery(month),
+    enabled: useCanFetch(),
     placeholderData: keepPreviousData,
   });
 }
 
 /**
  * 예산 시작일. 헤더(로그인 전에도 그려진다)에서도 쓰므로 실연동 모드에서는
- * 토큰이 있을 때만 부른다.
+ * 체험 중이거나 토큰이 있을 때만 부른다.
  */
 export function useBudgetSettings() {
-  const token = useAccessToken();
   return useQuery({
     ...budgetSettingsQuery(),
-    enabled: !isApiEnabled || Boolean(token),
+    enabled: useCanFetch(),
   });
 }
 

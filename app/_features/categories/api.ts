@@ -1,4 +1,5 @@
-import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { apiRequest } from "../../_lib/apiClient";
+import { shouldUseMock } from "../auth/demoMode";
 import {
   CATEGORY_COLORS,
   type CategoryColor,
@@ -31,7 +32,7 @@ import {
 } from "./types";
 
 /*
- * 카테고리 저장소. NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없으면 메모리 목업을 쓴다.
+ * 카테고리 저장소. NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없거나 체험 중이면 메모리 목업을 쓴다.
  *
  *   fetchCategories    GET    /categories                 → CategoryList
  *   createCategory     POST   /categories                 → Category
@@ -290,21 +291,24 @@ const apiRepository = {
   },
 };
 
-const repository = isApiEnabled ? apiRepository : mockRepository;
+/** 체험 모드는 실행 중에 바뀌므로 부를 때마다 고른다. */
+function getRepository() {
+  return shouldUseMock() ? mockRepository : apiRepository;
+}
 
 export function fetchCategories(): Promise<CategoryList> {
-  return repository.fetchCategories();
+  return getRepository().fetchCategories();
 }
 
 export function createCategory(input: CategoryInput): Promise<Category> {
-  return repository.createCategory(input);
+  return getRepository().createCategory(input);
 }
 
 export function updateCategory(
   id: string,
   patch: CategoryPatch,
 ): Promise<Category> {
-  return repository.updateCategory(id, patch);
+  return getRepository().updateCategory(id, patch);
 }
 
 /** 그 유형의 카테고리 id 전부를 원하는 순서로 보낸다. */
@@ -312,7 +316,7 @@ export function reorderCategories(
   type: TransactionType,
   orderedIds: string[],
 ): Promise<CategoryList> {
-  return repository.reorderCategories(type, orderedIds);
+  return getRepository().reorderCategories(type, orderedIds);
 }
 
 /** 쓰는 항목이 있으면 replacementCategoryId(같은 유형의 다른 카테고리)로 옮긴 뒤 지운다. */
@@ -320,5 +324,5 @@ export function removeCategory(
   id: string,
   replacementCategoryId?: string,
 ): Promise<void> {
-  return repository.removeCategory(id, replacementCategoryId);
+  return getRepository().removeCategory(id, replacementCategoryId);
 }

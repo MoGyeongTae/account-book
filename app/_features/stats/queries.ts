@@ -3,6 +3,7 @@ import {
   queryOptions,
   useQuery,
 } from "@tanstack/react-query";
+import { useCanFetch } from "../auth/useCanFetch";
 import type { RecurringFilters } from "../recurring/filters";
 import { transactionKeys } from "../transactions/queries";
 import { fetchSummaryTrend } from "./api";
@@ -44,6 +45,7 @@ export function useSummaryTrend(
 ) {
   return useQuery({
     ...summaryTrendQuery(endMonth, months, filters),
+    enabled: useCanFetch(),
     placeholderData: keepPreviousData,
   });
 }

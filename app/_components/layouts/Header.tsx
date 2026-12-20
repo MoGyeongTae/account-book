@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { useDemoMode } from "../../_features/auth/demoMode";
 import { useLogout, useMe } from "../../_features/auth/queries";
 import { useAccessToken } from "../../_features/auth/useAccessToken";
+import { useCanFetch } from "../../_features/auth/useCanFetch";
 import { isApiEnabled } from "../../_lib/apiClient";
 import { normalizePathname } from "../../_lib/pathname";
 import { useIsClient } from "../../_lib/useIsClient";
@@ -91,11 +94,11 @@ function LoginLink() {
   );
 }
 
-/** 정기 내역(반복 규칙)·무이자 할부 관리 시트를 연다. 실연동 모드에서는 로그인했을 때만 보인다. */
+/** 정기 내역(반복 규칙)·무이자 할부 관리 시트를 연다. 실연동 모드에서는 로그인했거나 체험 중일 때만 보인다. */
 function RecurringButton() {
-  const token = useAccessToken();
+  const canFetch = useCanFetch();
   const open = useRecurringDrawer((state) => state.open);
-  if (isApiEnabled && !token) return null;
+  if (!canFetch) return null;
 
   return (
     <button
@@ -110,17 +113,45 @@ function RecurringButton() {
 }
 
 /**
- * 실연동 모드의 계정 영역: 로그인했으면 이메일과 로그아웃, 아니면 로그인 링크.
+ * 체험 중의 계정 영역. '로그인'은 이동만 하고, 체험은 /login이 열릴 때 끝난다(RedirectIfAuthenticated).
+ * 먼저 끄면 이동하는 동안 이 화면의 가드나 실제 API 요청이 끼어들 수 있다.
+ */
+function DemoAccountArea() {
+  const router = useRouter();
+  const [isLeaving, startLeaving] = useTransition();
+
+  return (
+    <div className="flex shrink-0 items-center gap-0.5 md:gap-1">
+      <span className="inline-flex h-6 items-center rounded-md border border-line px-1.5 text-[12px] font-medium whitespace-nowrap text-fg-secondary">
+        체험 중
+      </span>
+      <button
+        type="button"
+        onClick={() => startLeaving(() => router.replace("/login"))}
+        disabled={isLeaving}
+        className={textButtonClassName}
+      >
+        로그인
+      </button>
+    </div>
+  );
+}
+
+/**
+ * 실연동 모드의 계정 영역: 체험 중이면 배지와 로그인 버튼, 로그인했으면 이메일과 로그아웃,
+ * 둘 다 아니면 로그인 링크.
  * 이메일은 lg 이상에서만 보인다. 그보다 좁으면 탭·월 이동과 함께 한 줄에 둘 자리가 없어서
  * 로그아웃 버튼의 title로만 알려 준다.
  */
 function AccountArea({ isLogin }: { isLogin: boolean }) {
   const token = useAccessToken();
+  const isDemo = useDemoMode();
   const me = useMe();
   const logout = useLogout();
 
   // 하이드레이션 전에는 아무것도 그리지 않아 로그인 링크가 잠깐 보였다 사라지지 않게 한다.
   if (token === undefined) return null;
+  if (isDemo) return isLogin ? null : <DemoAccountArea />;
   if (!token) return isLogin ? null : <LoginLink />;
 
   const email = me.data?.email;
@@ -163,16 +194,23 @@ export default function Header() {
   const isLogin = pathname === "/login";
   // 달 이동은 '오늘'에 따라 바뀌므로 정적 HTML(빌드 시점)에는 그리지 않고 마운트 뒤에 그린다.
   const isClient = useIsClient();
+  const isDemo = useDemoMode();
+  const logoClassName = isLogin
+    ? ""
+    : isDemo
+      ? "max-[26rem]:hidden md:max-[49rem]:hidden"
+      : "max-[24.3rem]:hidden";
 
   return (
     <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-canvas">
       {/* border-b 포함 3.5rem. 데스크톱 홈 높이 계산(100dvh - 3.5rem)과 맞춘다. */}
       <div className="flex h-[calc(3.5rem-1px)] items-center justify-between gap-2 px-4 md:px-5 lg:gap-4">
         <div className="flex shrink-0 items-center gap-2 md:gap-2.5 lg:gap-6">
-          {/* 390px 미만에서는 탭 3개와 계정 버튼이 한 줄에 들어가도록 로고를 뺀다(홈은 캘린더 탭). */}
+          {/* 390px 미만에서는 탭 3개와 계정 버튼이 한 줄에 들어가도록 로고를 뺀다(홈은 캘린더 탭).
+              체험 중에는 배지가 더 있어 416px까지, 월 이동이 같은 줄에 오는 768px 언저리에서도 뺀다. */}
           <Link
             href="/"
-            className={`text-[17px] font-bold tracking-tight text-fg ${isLogin ? "" : "max-[24.3rem]:hidden"}`}
+            className={`text-[17px] font-bold tracking-tight text-fg ${logoClassName}`}
           >
             가계부
           </Link>

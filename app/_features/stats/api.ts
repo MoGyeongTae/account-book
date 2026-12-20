@@ -1,7 +1,8 @@
-import { apiRequest, isApiEnabled } from "../../_lib/apiClient";
+import { apiRequest } from "../../_lib/apiClient";
+import { shouldUseMock } from "../auth/demoMode";
 import { addMonths } from "../../_lib/date";
 import { fetchBudget } from "../budgets/api";
-import { getMockCycleStartDay } from "../budgets/mockSettings";
+import { getMockCycleStartDay } from "../budgets/mockStore";
 import type { BudgetPeriod } from "../budgets/period";
 import type { RecurringFilters } from "../recurring/filters";
 import {
@@ -18,7 +19,7 @@ import type {
 
 /*
  * 월별 추이(통계 화면).
- * NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없으면 목업을 쓴다.
+ * NEXT_PUBLIC_API_BASE_URL이 있으면 NestJS API를, 없거나 체험 중이면 목업을 쓴다.
  *
  *   fetchSummaryTrend  GET /summary/trend?month=YYYY-MM&months=2..12
  *                          [&includeRecurringExpense=false][&includeRecurringIncome=false]
@@ -177,13 +178,19 @@ async function fetchApiTrend(
   return toSummaryTrend(raw);
 }
 
+const mockRepository = { fetchSummaryTrend: fetchMockTrend };
+const apiRepository = { fetchSummaryTrend: fetchApiTrend };
+
+/** 체험 모드는 실행 중에 바뀌므로 부를 때마다 고른다. */
+function getRepository() {
+  return shouldUseMock() ? mockRepository : apiRepository;
+}
+
 /** endMonth로 끝나는 months개 예산 월의 합계·예산·카테고리 */
 export function fetchSummaryTrend(
   endMonth: string,
   months: number,
   filters: RecurringFilters,
 ): Promise<SummaryTrend> {
-  return isApiEnabled
-    ? fetchApiTrend(endMonth, months, filters)
-    : fetchMockTrend(endMonth, months, filters);
+  return getRepository().fetchSummaryTrend(endMonth, months, filters);
 }

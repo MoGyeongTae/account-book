@@ -1,10 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { isDemoMode } from "../auth/demoMode";
 import type { RecurringFilters } from "./filters";
 
 /*
  * '고정 지출 포함' / '고정 수입 포함' 설정. 둘 다 기본 켬이고 브라우저 localStorage에 따로 남긴다.
+ * 체험 중에는 따로 메모리에만 둬서 실제 계정 화면의 설정을 읽지도 바꾸지도 않는다.
  * 접근이 막혀도(사파리 개인 정보 보호 모드 등) 메모리 값으로 동작한다.
  */
 type FilterKey = keyof RecurringFilters;
@@ -15,12 +17,19 @@ const STORAGE_KEYS: Record<FilterKey, string> = {
 };
 
 const listeners = new Set<() => void>();
-const memory: RecurringFilters = {
+const DEFAULT_FILTERS: RecurringFilters = {
   includeRecurringExpense: true,
   includeRecurringIncome: true,
 };
+const memory: RecurringFilters = { ...DEFAULT_FILTERS };
+let demoMemory: RecurringFilters = { ...DEFAULT_FILTERS };
+
+export function resetDemoRecurringFilters() {
+  demoMemory = { ...DEFAULT_FILTERS };
+}
 
 function read(key: FilterKey): boolean {
+  if (isDemoMode()) return demoMemory[key];
   try {
     const stored = window.localStorage.getItem(STORAGE_KEYS[key]);
     if (stored === "true" || stored === "false") return stored === "true";
@@ -31,11 +40,15 @@ function read(key: FilterKey): boolean {
 }
 
 export function setRecurringFilter(key: FilterKey, value: boolean) {
-  memory[key] = value;
-  try {
-    window.localStorage.setItem(STORAGE_KEYS[key], String(value));
-  } catch {
-    // 저장하지 못해도 이번 세션에서는 메모리 값으로 동작한다.
+  if (isDemoMode()) {
+    demoMemory[key] = value;
+  } else {
+    memory[key] = value;
+    try {
+      window.localStorage.setItem(STORAGE_KEYS[key], String(value));
+    } catch {
+      // 저장하지 못해도 이번 세션에서는 메모리 값으로 동작한다.
+    }
   }
   for (const listener of listeners) listener();
 }
