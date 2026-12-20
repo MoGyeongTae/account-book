@@ -91,7 +91,7 @@ export function DayOfMonthField({
             onChange={(event) => onChange(Number(event.target.value))}
             aria-describedby={showHint ? hintId : undefined}
             disabled={disabled}
-            className={`${inputClassName} cursor-pointer appearance-none pr-9 tabular-nums`}
+            className={`${inputClassName} appearance-none pr-9 tabular-nums`}
           >
             {DAY_OPTIONS.map((day) => (
               <option key={day} value={day}>

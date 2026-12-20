@@ -114,7 +114,7 @@ function ColorPicker({
             <label
               key={color}
               title={`${categoryColor[color].label}${isUsed ? " (사용 중)" : ""}`}
-              className="relative grid size-9 cursor-pointer place-items-center rounded-full ring-fg transition-shadow duration-[180ms] has-checked:ring-[1.5px] has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-fg motion-reduce:transition-none lg:size-8"
+              className="relative grid size-9 place-items-center rounded-full ring-fg transition-shadow duration-[180ms] has-checked:ring-[1.5px] has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-fg motion-reduce:transition-none lg:size-8"
             >
               <input
                 type="radio"
