@@ -90,7 +90,7 @@ export default function ToastViewport() {
       <button
         type="button"
         aria-label="알림 닫기"
-        className="-my-1 -mr-1.5 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-secondary transition-colors duration-[180ms] hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg motion-reduce:transition-none"
+        className="-my-1 -mr-1.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-fg-secondary transition-colors duration-[180ms] hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg motion-reduce:transition-none"
       >
         <svg
           viewBox="0 0 20 20"

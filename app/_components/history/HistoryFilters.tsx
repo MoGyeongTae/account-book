@@ -182,7 +182,7 @@ function CategoryChips({
         {categories.map((category) => (
           <label
             key={category.id}
-            className="relative inline-flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 text-[13px] font-medium text-fg-secondary transition-[background-color,border-color,color] duration-[180ms] select-none hover:bg-surface-hover hover:text-fg has-checked:border-cta has-checked:bg-cta has-checked:text-cta-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg motion-reduce:transition-none lg:h-8"
+            className="relative inline-flex h-9 max-w-full items-center gap-1.5 rounded-full border border-line px-3 text-[13px] font-medium text-fg-secondary transition-[background-color,border-color,color] duration-[180ms] select-none hover:bg-surface-hover hover:text-fg has-checked:border-cta has-checked:bg-cta has-checked:text-cta-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg motion-reduce:transition-none lg:h-8"
           >
             <input
               type="checkbox"
@@ -270,7 +270,7 @@ export default function HistoryFilters({
             onChange={(event) =>
               update({ sort: event.target.value as SearchSort })
             }
-            className={`${inputClassName} cursor-pointer appearance-none pr-9`}
+            className={`${inputClassName} appearance-none pr-9`}
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>

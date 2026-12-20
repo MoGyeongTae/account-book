@@ -66,7 +66,7 @@ export function InstallmentMonthsField({
         {QUICK_MONTHS.map((months) => (
           <label
             key={months}
-            className="inline-flex h-9 cursor-pointer items-center rounded-full border border-line px-3.5 text-[13px] font-medium text-fg-secondary tabular-nums transition-[background-color,border-color,color] duration-[180ms] select-none hover:bg-surface-hover hover:text-fg has-checked:border-cta has-checked:bg-cta has-checked:text-cta-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg motion-reduce:transition-none lg:h-8"
+            className="inline-flex h-9 items-center rounded-full border border-line px-3.5 text-[13px] font-medium text-fg-secondary tabular-nums transition-[background-color,border-color,color] duration-[180ms] select-none hover:bg-surface-hover hover:text-fg has-checked:border-cta has-checked:bg-cta has-checked:text-cta-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg motion-reduce:transition-none lg:h-8"
           >
             <input
               type="radio"

@@ -207,7 +207,7 @@ export default function BudgetForm({
                 onChange={(event) => setStartDay(Number(event.target.value))}
                 aria-describedby={previewId}
                 disabled={isBusy}
-                className={`${inputClassName} cursor-pointer appearance-none pr-9 tabular-nums`}
+                className={`${inputClassName} appearance-none pr-9 tabular-nums`}
               >
                 {START_DAY_OPTIONS.map((day) => (
                   <option key={day} value={day}>

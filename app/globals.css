@@ -131,6 +131,27 @@ body {
   letter-spacing: -0.01em;
 }
 
+/*
+ * 누를 수 있는 컨트롤의 커서. Tailwind v4 preflight에는 버튼 커서가 없어 브라우저 기본값(default)이 나온다.
+ * base 레이어라서 disabled:cursor-wait 같은 유틸리티가 항상 이긴다.
+ * 라디오·체크박스는 입력을 숨기고 감싼 label을 누르므로 label에 준다.
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  label:has(input:is([type="radio"], [type="checkbox"]):not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"],
+  select:disabled,
+  label:has(input:is([type="radio"], [type="checkbox"]):disabled) {
+    cursor: not-allowed;
+  }
+}
+
 /* 테마 전환: View Transition 크로스페이드 */
 ::view-transition-old(root),
 ::view-transition-new(root) {
