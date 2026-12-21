@@ -1,9 +1,23 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { type ToastTone, useToast } from "../../_stores";
 
 const TOAST_DURATION_MS = 2200;
+
+/** 시트가 올라오는 전환과 같은 길이·곡선 */
+const LIFT_TRANSITION = "bottom 200ms cubic-bezier(0.32, 0.72, 0, 1)";
+
+/**
+ * 열린 시트의 하단 버튼 줄([data-drawer-footer]) 높이. 겹쳐 열렸으면 가장 큰 값, 없으면 0.
+ * 닫힌 시트는 inert다. 버튼 줄은 화면 맨 아래에 붙고 높이에 safe-area가 들어 있다.
+ */
+function measureFooter() {
+  const footers = document.querySelectorAll<HTMLElement>(
+    "[data-drawer-footer]:not([inert] *)",
+  );
+  return Math.max(0, ...Array.from(footers, (footer) => footer.offsetHeight));
+}
 
 /**
  * 상태별 모양. 카드 배경은 상태색을 패널색에 섞은 불투명한 색이라 뒤 화면이 비치지 않는다.
@@ -40,6 +54,8 @@ const toneStyles: Record<
  * 라이브 영역은 polite(status)와 assertive(alert) 둘을 늘 DOM에 남기고 카드를 톤에 맞는 한쪽에만
  * 넣는다. 이미 있는 영역의 role을 바꾸면 안 읽힐 수 있고, 양쪽에 넣으면 두 번 읽힌다.
  * 빈 영역은 크기가 0이고, 클릭은 카드만 받는다.
+ * lg 미만에서 시트가 열려 있으면 하단 버튼 줄 위에 띄운다. 떠 있는 동안 시트가 열리거나 버튼 줄이
+ * 커지면 따라 올라가지만, 저장 뒤 시트가 닫혀도 내려오지 않고 그 자리에서 사라진다.
  * 닫힐 때는 display까지 전환(transition-discrete)해 사라지는 모습이 보인 뒤에 숨긴다.
  */
 export default function ToastViewport() {
@@ -53,6 +69,31 @@ export default function ToastViewport() {
     const timer = setTimeout(dismiss, TOAST_DURATION_MS);
     return () => clearTimeout(timer);
   }, [toastId, isOpen, dismiss]);
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!isOpen || !viewport) return;
+
+    // 새 토스트는 전환 없이 제자리에서 나타난다.
+    let lift = measureFooter();
+    viewport.style.transition = "";
+    viewport.style.setProperty("--toast-lift", `${lift}px`);
+
+    const observer = new MutationObserver(() => {
+      const next = measureFooter();
+      if (next <= lift) return;
+      lift = next;
+      viewport.style.transition = LIFT_TRANSITION;
+      viewport.style.setProperty("--toast-lift", `${lift}px`);
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["inert"],
+    });
+    return () => observer.disconnect();
+  }, [toastId, isOpen]);
 
   const isAlert = toast?.tone === "error";
   const card = toast && (
@@ -108,7 +149,10 @@ export default function ToastViewport() {
   );
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[80] mx-auto w-fit max-w-[calc(100vw-2rem)] md:bottom-5">
+    <div
+      ref={viewportRef}
+      className="pointer-events-none fixed inset-x-4 bottom-[max(1rem+env(safe-area-inset-bottom),var(--toast-lift,0px)+0.75rem)] z-[80] mx-auto w-fit max-w-[calc(100vw-2rem)] md:bottom-[max(1.25rem,var(--toast-lift,0px)+0.75rem)] lg:bottom-5"
+    >
       <div role="status" aria-live="polite">
         {!isAlert && card}
       </div>

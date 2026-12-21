@@ -590,7 +590,10 @@ export default function TransactionForm(props: TransactionFormProps) {
       </div>
 
       {/* 하단 버튼은 시트 안에서 고정. 모바일은 홈 인디케이터 영역만큼 띄운다. */}
-      <div className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4">
+      <div
+        data-drawer-footer
+        className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4"
+      >
         <p
           role="alert"
           className={`${fieldErrorClassName} mb-3 whitespace-pre-line empty:hidden`}
