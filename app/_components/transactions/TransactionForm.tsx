@@ -5,6 +5,7 @@ import { useTypeCategories } from "../../_features/categories/queries";
 import { useCreateInstallment } from "../../_features/installments/queries";
 import {
   daysInMonth,
+  isVirtualId,
   occurrenceDate,
 } from "../../_features/recurring/projection";
 import {
@@ -589,7 +590,10 @@ export default function TransactionForm(props: TransactionFormProps) {
       </div>
 
       {/* 하단 버튼은 시트 안에서 고정. 모바일은 홈 인디케이터 영역만큼 띄운다. */}
-      <div className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4">
+      <div
+        data-drawer-footer
+        className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4"
+      >
         <p
           role="alert"
           className={`${fieldErrorClassName} mb-3 whitespace-pre-line empty:hidden`}
@@ -597,7 +601,7 @@ export default function TransactionForm(props: TransactionFormProps) {
           {submitError ? submitError.message : ""}
         </p>
 
-        {confirmingDelete && occurrence ? (
+        {confirmingDelete && props.mode === "occurrence" ? (
           <div
             key="occurrence-delete"
             role="group"
@@ -614,7 +618,9 @@ export default function TransactionForm(props: TransactionFormProps) {
               id={`${formId}-delete-description`}
               className="mt-1 text-[13px] leading-5 break-keep text-fg-secondary"
             >
-              ‘이번 달만 건너뛰기’는 이번 달 내역만 숨겨요.
+              {isVirtualId(props.transaction.id)
+                ? "‘이번 달만 건너뛰기’는 이번 달 내역만 숨겨요."
+                : "‘이번 달만 건너뛰기’는 따로 수정해 저장한 이번 달 내역을 삭제해요."}
               <br />
               ‘정기 규칙 삭제’는 매월 반복을 없애서 지난 달의 예정 내역도 함께
               사라지고, 따로 수정해 저장한 달만 일반 내역으로 남아요.

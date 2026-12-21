@@ -867,7 +867,10 @@ export default function CategoryManagerDrawer() {
           <CategoryManager key={session} initialType={initialType} />
         )}
 
-        <div className="shrink-0 border-t border-line px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4">
+        <div
+          data-drawer-footer
+          className="shrink-0 border-t border-line px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4"
+        >
           <div className="flex items-center gap-3">
             <p className="flex-1 text-[12px] text-fg-muted">
               바꾼 내용은 바로 저장되고 모든 화면에 반영돼요.

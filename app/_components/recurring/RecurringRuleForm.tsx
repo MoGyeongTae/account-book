@@ -248,7 +248,10 @@ export default function RecurringRuleForm(props: RecurringRuleFormProps) {
         )}
       </div>
 
-      <div className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4">
+      <div
+        data-drawer-footer
+        className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4"
+      >
         <p
           role="alert"
           className={`${fieldErrorClassName} mb-3 whitespace-pre-line empty:hidden`}

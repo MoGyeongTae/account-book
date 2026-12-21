@@ -63,12 +63,13 @@ function RuleRow({ rule }: { rule: RecurringRule }) {
   if (confirming) {
     return (
       <li className="flex flex-col gap-2 border-b border-line-subtle py-3">
-        <p className="text-[13px] leading-5 text-fg-secondary">
+        <p className="text-[13px] leading-5 break-keep text-fg-secondary">
           <span className="font-medium text-fg">‘{name}’</span> 정기 내역을
           삭제할까요?
           <br />
           <span className="text-fg-muted">
-            따로 수정해 저장한 달은 일반 내역으로 남아요.
+            매월 자동 반영이 없어지고 지난 달의 예정 내역도 함께 사라져요. 따로
+            수정해 저장한 달은 일반 내역으로 남아요.
           </span>
         </p>
         {removeMutation.error && (
@@ -278,7 +279,10 @@ export default function RecurringRuleList({
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4">
+      <div
+        data-drawer-footer
+        className="shrink-0 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4"
+      >
         <button
           type="button"
           onClick={showCreate}
